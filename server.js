@@ -33,7 +33,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 16384 });
 server.on('upgrade', (req, socket, head) => {
   const m = /^\/ws\/([a-z0-9-]+)$/.exec(new URL(req.url, 'http://x').pathname);
   const game = m && GAMES.get(m[1]);

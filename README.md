@@ -52,6 +52,26 @@ offline player's turn is skipped after 15 seconds.
 The official sheet doesn't say how often Steal and Free turns come up. Here, from
 round 2, 1 turn in 5 is a Steal turn; otherwise about 1 turn in 10 is a Free turn.
 
+### Category packs
+
+The host picks any mix of packs in the lobby and can add their own categories (one per
+line, up to 100). Categories shared by two packs are only used once.
+
+| Pack | Categories | Flavour |
+| --- | --- | --- |
+| Classic | 56 | The everyday mix (default) |
+| Around the world | 30 | Geography, in the spirit of City, Country, River |
+| Silly | 30 | Whimsical prompts: excuses, wizards, bad ideas |
+| Food & drink | 30 | Breakfast to cocktails |
+| Pop culture | 30 | Films, songs, TV, games |
+| Nature & science | 30 | Creatures, plants, space, labs |
+| Kids | 30 | Simple and friendly |
+| Holidays & seasons | 30 | Winter, summer, spooky, romantic |
+| Everyday life | 30 | Home, work, junk drawers |
+| Sports & games | 30 | Teams, kit, things you play |
+
+Packs live in `games/a-to-z/packs.js`; adding one is a new entry in that array.
+
 House rules (off by default): other timer lengths, *lightning finish* (timer halves
 once anyone has 5 or fewer letters), *easy Q/X/Z* (an answer containing one of those
 can claim it). The category list is this project's own, not the official cards.

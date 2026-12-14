@@ -4,7 +4,11 @@
 // player has left. Mounted by ../../server.js at /ws/a-to-z.
 
 const crypto = require('crypto');
-const CATS = require('./categories');
+const PACKS = require('./packs');
+const PACK_IDS = new Set(PACKS.map(p => p.id));
+// what the lobby shows for each pack
+const PACK_INFO = PACKS.map(p => ({ id: p.id, name: p.name, blurb: p.blurb, count: p.cats.length, sample: p.cats.slice(0, 3).map(x => x[0]) }));
+const MAX_CUSTOM = 100;
 
 const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const MAX_PLAYERS = 6;              // official: 2 to 6 players or teams
@@ -30,6 +34,7 @@ function newCode() {
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
+const cleanCategory = s => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 50);
 const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 
 // The letter an answer claims: the first letter of its first word that is
@@ -47,10 +52,10 @@ function claimLetter(text, lit, easy) {
 function createRoom() {
   const room = {
     code: newCode(), players: [], hostId: null,
-    settings: { time: 30, lightning: false, easy: false, steal: true, free: true },
+    settings: { time: 30, lightning: false, easy: false, steal: true, free: true, packs: ['classic'], custom: [] },
     state: 'lobby', cur: 0, round: 1, cat: null, endsAt: 0, rerolled: false,
     turn: [], history: [], used: new Set(), deck: [], winner: null,
-    timer: null, skipTimer: null, lastActive: Date.now(), turnLen: 30, steal: null, free: false,
+    timer: null, skipTimer: null, lastActive: Date.now(), turnLen: 30, steal: null, free: false, cats: [],
   };
   rooms.set(room.code, room);
   return room;
@@ -78,14 +83,15 @@ function revert(room, a) {
 }
 
 function snapshot(room, you) {
-  const c = room.cat !== null && !['lobby', 'ready'].includes(room.state) ? CATS[room.cat] : null;
+  const c = room.cat !== null && !['lobby', 'ready'].includes(room.state) ? room.cats[room.cat] : null;
   return {
     t: 'state', now: Date.now(), you,
     code: room.code, host: room.hostId, settings: room.settings,
     state: room.state, cur: room.cur, round: room.round, endsAt: room.endsAt, turnLen: room.turnLen,
     rerolled: room.rerolled, winner: room.winner,
     steal: room.steal && { victim: room.steal.victim }, free: room.free,
-    cat: c && { n: room.cat + 1, name: c[0], hint: c[1] },
+    cat: c && { n: room.cat + 1, name: c[0], hint: c[1], pack: c[2] },
+    packs: PACK_INFO,
     players: room.players.map(p => ({ id: p.id, name: p.name, online: p.sockets.size > 0, left: L.filter(x => p.on.has(x)).join('') })),
     turn: room.turn,
     history: room.history.slice(-40),
@@ -99,7 +105,7 @@ function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); 
 function clearTimers(room) { clearTimeout(room.timer); room.timer = null; }
 
 function drawCat(room) {
-  if (!room.deck.length) room.deck = shuffle(CATS.map((_, i) => i));
+  if (!room.deck.length) room.deck = shuffle(room.cats.map((_, i) => i));
   return room.deck.pop();
 }
 function turnTime(room) {
@@ -108,10 +114,21 @@ function turnTime(room) {
   return s.lightning && room.players.some(p => p.on.size <= 5) ? Math.max(10, Math.round(s.time / 2)) : s.time;
 }
 
+// The game's category list: every chosen pack plus the host's own categories,
+// each as [name, hint, pack name]. Falls back to Classic if nothing is chosen.
+function buildCats(settings) {
+  const out = [], seen = new Set();
+  const add = (n, h, pack) => { const k = n.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push([n, h, pack]); } };
+  for (const p of PACKS) if (settings.packs.includes(p.id)) for (const [n, h] of p.cats) add(n, h, p.name);
+  for (const n of settings.custom) add(n, '', 'Custom');
+  return out.length ? out : PACKS[0].cats.map(([n, h]) => [n, h, PACKS[0].name]);
+}
+
 function startGame(room) {
   clearTimers(room);
   for (const p of room.players) p.on = new Set(L);
-  Object.assign(room, { state: 'ready', round: 1, cat: null, turn: [], history: [], used: new Set(), winner: null, deck: shuffle(CATS.map((_, i) => i)) });
+  room.cats = buildCats(room.settings);
+  Object.assign(room, { state: 'ready', round: 1, cat: null, turn: [], history: [], used: new Set(), winner: null, deck: shuffle(room.cats.map((_, i) => i)) });
   room.cur = 0; // player 1 goes first
   beginTurn(room);
 }
@@ -250,6 +267,11 @@ function handle(ws, msg) {
       if (typeof s.easy === 'boolean') room.settings.easy = s.easy;
       if (typeof s.steal === 'boolean') room.settings.steal = s.steal;
       if (typeof s.free === 'boolean') room.settings.free = s.free;
+      if (Array.isArray(s.packs)) room.settings.packs = [...new Set(s.packs.filter(x => PACK_IDS.has(x)))];
+      if (typeof s.custom === 'string') {
+        const seen = new Set();
+        room.settings.custom = s.custom.split('\n').map(cleanCategory).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, MAX_CUSTOM);
+      }
       return broadcast(room);
     }
     case 'start':

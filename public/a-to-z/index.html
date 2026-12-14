@@ -48,6 +48,16 @@ h2{font:400 20px Bungee,sans-serif;margin:0 0 12px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg button:disabled{cursor:default}
 .field{display:grid;gap:6px;margin:14px 0}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.pack{display:grid;gap:2px;text-align:start;padding:12px 14px;border-radius:16px;border:2px solid var(--ink);background:none;min-height:44px}
+.pack b{font-weight:900;display:flex;justify-content:space-between;gap:8px}
+.pack b span{font:400 14px Bungee,sans-serif;opacity:.7}
+.pack small{opacity:.75;font-size:13px;line-height:1.35}
+.pack[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pack:disabled{cursor:default}
+.lobby .wide{grid-column:1/-1}
+textarea{font:inherit;font-size:16px;width:100%;min-height:110px;padding:10px 14px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .chk{display:flex;gap:10px;align-items:center;font-weight:700}
 .chk input{width:22px;min-height:22px;accent-color:var(--accent)}
 
@@ -193,6 +203,15 @@ dialog::backdrop{background:#0b0f2bcc}
       <label class="chk"><input type="checkbox" id="easy"> Easy Q, X, Z: an answer that only contains one of them can claim it</label>
     </div>
     <button class="btn red" id="startBtn">Start game</button>
+  </div>
+  <div class="card wide">
+    <h2>Category packs</h2>
+    <p class="empty" id="packNote"></p>
+    <div class="packs" id="packs"></div>
+    <div class="field">
+      <label for="customIn"><b>Your own categories</b> <span class="empty">(one per line, up to 100)</span></label>
+      <textarea id="customIn" maxlength="6000" placeholder="Things our dog has eaten&#10;Places we've lived&#10;Inside jokes"></textarea>
+    </div>
   </div>
 </section>
 
@@ -377,6 +396,12 @@ function renderLobby(){
   $('lightning').checked=S.settings.lightning;$('easy').checked=S.settings.easy;$('steal').checked=S.settings.steal;$('free').checked=S.settings.free;
   $('lightning').disabled=$('easy').disabled=$('steal').disabled=$('free').disabled=!h;
   $('startBtn').hidden=!h;
+  const sel=new Set(S.settings.packs),info=S.packs||[];
+  $('packs').innerHTML=info.map(p=>`<button type="button" class="pack" data-pack="${esc(p.id)}" aria-pressed="${sel.has(p.id)}" ${h?'':'disabled'}><b>${esc(p.name)}<span>${p.count}</span></b><small>${esc(p.blurb)}</small><small><i>${p.sample.map(esc).join(' \u00b7 ')}</i></small></button>`).join('');
+  const total=info.filter(p=>sel.has(p.id)).reduce((n,p)=>n+p.count,0)+S.settings.custom.length;
+  $('packNote').textContent=total?`About ${total} categories in play.${h?' Tap a pack to add or remove it.':''}`:'No packs chosen \u2014 the Classic pack will be used.';
+  const ci=$('customIn');ci.disabled=!h;
+  if(document.activeElement!==ci)ci.value=S.settings.custom.join('\n');
   $('setNote').textContent=h?(S.players.length<2?'Share the code. You can start alone to practise.':'Everyone in? Start when ready.'):'The host picks settings and starts the game.';
 }
 
@@ -412,7 +437,7 @@ function renderGame(){
     $('catName').textContent=`${c.name} switched off ${S.turn[0].letter}`;
     $('catHint').textContent='Passing the unit to the next player…';
   }else if(S.cat&&st!=='ready'){
-    $('catNo').textContent=`Category ${S.cat.n}`;$('catName').textContent=S.cat.name;
+    $('catNo').textContent=`Category ${S.cat.n}${S.cat.pack?' \u00b7 '+S.cat.pack:''}`;$('catName').textContent=S.cat.name;
     $('catHint').textContent=(S.cat.hint?S.cat.hint+' ':'')+(st==='timeup'?`Time’s up for ${c.name}.`:st==='category'?'Clock starts in a moment…':
       v?(mine?`Steal! Each answer relights one of ${v.name}’s used letters. Type it, or tap the grey letter.`:`${c.name} is stealing from ${v.id===S.you?'you':v.name}. Challenge anything that doesn’t fit.`):
       mine?'Type an answer, or say it out loud and tap its letter on the unit.':`${c.name} is answering. Challenge anything that doesn’t fit.`);
@@ -484,6 +509,10 @@ $('copyBtn').onclick=async()=>{const url=location.origin+location.pathname+'#'+S
 $('timeSeg').onclick=e=>{const t=+e.target.dataset.t;if(t&&isHost())send({t:'settings',settings:{time:t}})};
 $('lightning').onchange=e=>send({t:'settings',settings:{lightning:e.target.checked}});
 $('easy').onchange=e=>send({t:'settings',settings:{easy:e.target.checked}});
+$('packs').onclick=e=>{const b=e.target.closest('[data-pack]');if(!b||!isHost())return;
+  const sel=new Set(S.settings.packs);sel.has(b.dataset.pack)?sel.delete(b.dataset.pack):sel.add(b.dataset.pack);
+  send({t:'settings',settings:{packs:[...sel]}})};
+$('customIn').onchange=e=>send({t:'settings',settings:{custom:e.target.value}});
 $('steal').onchange=e=>send({t:'settings',settings:{steal:e.target.checked}});
 $('free').onchange=e=>send({t:'settings',settings:{free:e.target.checked}});
 $('catCard').addEventListener('click',e=>{const b=e.target.closest('[data-victim]');if(b)send({t:'victim',id:b.dataset.victim})});

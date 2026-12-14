@@ -57,7 +57,15 @@ const shots = process.env.SHOTS;
     await a.click('#timeSeg button[data-t="90"]');
     await c.waitForSelector('#timeSeg button[data-t="90"][aria-pressed="true"]');
     assert.ok(await b.isDisabled('#startBtn') || await b.isHidden('#startBtn'), 'only host can start');
-    if (shots) await a.screenshot({ path: `${shots}/lobby.png` });
+    // category packs: swap Classic for Silly and add a custom category
+    await a.click('[data-pack="classic"]');
+    await a.click('[data-pack="silly"]');
+    await a.fill('#customIn', 'Things our dog has eaten\nThings our dog has eaten\nPlaces we have lived');
+    await a.click('#lobCode'); // blur saves it
+    await c.waitForSelector('[data-pack="silly"][aria-pressed="true"]');
+    await c.waitForFunction(() => document.getElementById('customIn').value.split('\n').length === 2);
+    assert.ok(await c.isDisabled('[data-pack="food"]'), 'only the host picks packs');
+    if (shots) await a.screenshot({ path: `${shots}/lobby.png`, fullPage: true });
     await a.click('#startBtn');
 
     const pages = { Ana: a, Ben: b, Cy: c };
@@ -69,6 +77,7 @@ const shots = process.env.SHOTS;
     // spin, wait for the clock, answer
     await p.click('#goBtn');
     await p.waitForSelector('#ansForm:not([hidden])', { timeout: 6000 });
+    assert.match(await p.textContent('#catNo'), /\u00b7 (Silly|Custom)$/, 'category comes from the chosen packs');
     await p.fill('#ansIn', 'Taylor Swift'); await p.press('#ansIn', 'Enter');
     await p.fill('#ansIn', 'The Beatles'); await p.press('#ansIn', 'Enter');
     await p.fill('#ansIn', 'Tom Thumb'); await p.press('#ansIn', 'Enter'); // T already gone
