@@ -19,5 +19,15 @@
     "minutes": "20–40 min",
     "href": "deadeye/",
     "color": "#0f6b5a"
+  },
+  {
+    "id": "hold-out",
+    "name": "Hold Out",
+    "tagline": "A blind auction paid in time: hold the button longest to win the round.",
+    "players": "2–8 players",
+    "mode": "Online",
+    "minutes": "15–25 min",
+    "href": "hold-out/",
+    "color": "#3a2a86"
   }
 ]

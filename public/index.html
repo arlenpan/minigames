@@ -39,6 +39,8 @@ a.game:hover{translate:-3px -3px;box-shadow:11px 11px 0 var(--ink)}
 .sight i{position:absolute;left:63%;top:50%;translate:-50% -50%;width:38%;aspect-ratio:1;border-radius:50%;border:4px solid #d8331f;box-shadow:inset 0 0 0 10px #0000,inset 0 0 0 13px #d8331f99}
 .sight i::before,.sight i::after{content:'';position:absolute;background:#d8331f;left:50%;top:-14%;width:4px;height:128%;translate:-50% 0}
 .sight i::after{rotate:90deg}
+.knob{width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ff8a6b,#ff4f2e 55%,#b8260f);box-shadow:0 10px 0 #7d1606,0 0 0 8px #ffffff18;display:grid;place-items:center;font:400 clamp(16px,2.6vw,26px) 'Share Tech Mono',monospace;color:#fff;position:relative}
+.knob::after{content:'';position:absolute;inset:-22%;border-radius:50%;border:5px solid #ffb627;border-right-color:transparent;border-bottom-color:transparent;rotate:20deg}
 .soon{border-style:dashed;box-shadow:none;place-content:center;text-align:center;padding:40px 24px;min-height:220px;opacity:.75}
 .soon h2{font:400 24px Bungee,sans-serif;margin:0 0 6px}
 footer{padding:0 0 32px;font-size:14px;opacity:.7}
@@ -62,6 +64,7 @@ const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const art={
   'a-to-z':()=>`<div class="ring">${[...L].map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/26;
     return `<span class="${'ACFKQTX'.includes(c)?'off':''}" style="--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}">${c}</span>`}).join('')}<i>:30</i></div>`,
+  'hold-out':()=>`<div class="knob">0:07.4</div>`,
   'deadeye':()=>`<div class="sight"><span>4</span><span>7</span><span class="hit">7</span><span>9</span><i></i></div>`
 };
 fetch('games.json').then(r=>r.json()).then(games=>{

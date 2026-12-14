@@ -6,6 +6,7 @@ Quick party games for friends, played in real time over WebSockets.
 | --- | --- | --- |
 | **A to Z**: name a thing for every letter of the alphabet before anyone else | `/a-to-z/` | 2–6 online, or pass-and-play on one device at `/a-to-z/local.html` |
 | **Deadeye**: hold'em with no suits where you can call out a hand to make it lose | `/deadeye/` | 2–6 online |
+| **Hold Out**: a blind auction paid in time; hold the button longest to win the round | `/hold-out/` | 2–8 online |
 
 ## Run it
 
@@ -102,6 +103,24 @@ and any hand that was called out loses.
 
 Hands, best first: four of a kind, full house, straight, three of a kind, two pair, pair, high
 card. The hand logic is in `public/deadeye/hands.js`, shared by the server and the page.
+
+## Hold Out rules
+
+1. Everyone gets the same secret time bank for the whole game (10 minutes by default; 2 or
+   5 in the lobby) and plays 19 rounds (or 9 or 13).
+2. Each round everyone presses and holds the button (mouse, finger or space bar). Once
+   everyone is holding, or after 15 seconds, a 5-second countdown starts.
+3. Letting go during the countdown sits the round out for free. After it, holding drains
+   your bank; letting go sets your bid. Running out lets go for you.
+4. Longest hold wins the round's point. Releases within 0.1 s of each other at the top are
+   a tie, and nobody scores.
+5. Nobody sees who is still holding or anyone else's bank. Most points wins; ties go to
+   more time left. Every bid is revealed at the end.
+
+House rule: *blind* hides your own clock and bank too, until the end.
+
+The server timestamps every press and release, so a slow connection shifts your bid by
+its lag. A player who disconnects while holding is treated as letting go.
 
 ## Deploy
 
