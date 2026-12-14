@@ -33,26 +33,28 @@ register the module in the `GAMES` list in `server.js`, and add an entry to
 
 ## A to Z rules
 
-Based on the electronic handheld game of the same name.
+Follows the official rules of the Fundex *A to Z Electronic* handheld, adapted for online play.
 
-1. Everyone starts with all 26 letters lit; players take turns.
-2. On your turn, spin for a category; after 3 seconds your clock runs (30 s by default).
-3. Type answers that fit, or say them out loud and tap the letter on the unit
-   (handy on a voice call; tap again to undo). Each answer switches off the letter it starts with.
-   A multi-word name can use any of its initials you still have; leading
-   "The", "A" and "An" don't count.
-4. A letter can be used once per game, and an answer can be said once per game.
-5. Other players can **Challenge** an answer; it's struck and its letter relights.
-6. **Steal turns:** from round 2, 1 turn in 5 is a Steal turn (the unit turns red).
-   The player picks an opponent and gets 15 seconds; each answer turns one of the
-   opponent's switched-off letters back on, so it must start with a letter they've used.
-   Challenges and tap-to-mark work the same way.
-7. First player to switch off all 26 letters wins.
+1. 2–6 players or teams. Everyone starts with all 26 letters lit; player 1 goes first.
+2. On your turn, spin for a category; after a 3-second lead-in, you have **30 seconds**.
+3. Call out things that fit. Type each one, or say it out loud and tap its first
+   letter; that letter goes dark. Tap again to relight a mistake.
+4. Two-word answers count for one letter only: "Abraham Lincoln" is A or L, not both.
+5. Dark letters stay dark for the rest of the game.
+6. **Steal turn** (red unit): pick an opponent; for 15 seconds each answer turns one of
+   their dark letters back on.
+7. **Free turn** (green unit): switch off any one of your letters; your turn ends.
+8. First to switch off all 26 letters wins.
 
-Host options: timer (15–90 s), *steal turns* (on by default), *lightning finish* (timer halves once anyone has
-5 or fewer letters), and *easy Q/X/Z* (an answer containing one of those can claim it).
+Online additions: other players can **Challenge** an answer (its letter relights), and an
+offline player's turn is skipped after 15 seconds.
 
-The category list is this project's own.
+The official sheet doesn't say how often Steal and Free turns come up. Here, from
+round 2, 1 turn in 5 is a Steal turn; otherwise about 1 turn in 10 is a Free turn.
+
+House rules (off by default): other timer lengths, *lightning finish* (timer halves
+once anyone has 5 or fewer letters), *easy Q/X/Z* (an answer containing one of those
+can claim it). The category list is this project's own, not the official cards.
 
 ## Deploy
 

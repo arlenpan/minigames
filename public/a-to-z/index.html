@@ -57,6 +57,9 @@ h2{font:400 20px Bungee,sans-serif;margin:0 0 12px}
 .unit{background:radial-gradient(circle at 30% 20%,#3d63ff,var(--shell) 45%,var(--shell2));border-radius:48px;padding:clamp(14px,3vw,28px);box-shadow:0 10px 0 var(--edge),0 26px 40px #0006,inset 0 3px 0 #ffffff40}
 .unit.steal{background:radial-gradient(circle at 30% 20%,#ff6a4d,#d8261b 45%,#9e130b);box-shadow:0 10px 0 #5e0a05,0 26px 40px #0006,inset 0 3px 0 #ffffff40}
 .unit.steal .core{background:#5e0a05}
+.unit.free{background:radial-gradient(circle at 30% 20%,#35d0a5,#139a74 45%,#0b6b50);box-shadow:0 10px 0 #06402f,0 26px 40px #0006,inset 0 3px 0 #ffffff40}
+.unit.free .core{background:#06402f}
+.feed .f .l{background:#139a74;color:#fff}
 .picks{display:grid;gap:8px;margin-top:8px}
 .picks button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--ink);background:none;font-weight:900;text-align:start}
 .picks button:hover{background:var(--line)}
@@ -144,7 +147,7 @@ dialog::backdrop{background:#0b0f2bcc}
 <section class="wrap home" id="vHome">
   <div>
     <p class="pitch">Name a thing for every letter of the alphabet before your friends do.</p>
-    <p>Play online with 2–8 people. Make a room, send the link, and take turns against the clock.</p>
+    <p>Play online with 2–6 players or teams. Make a room, send the link, and take turns against the clock.</p>
     <p><a href="local.html" style="color:inherit">Playing in one room? Use the pass-and-play version.</a></p>
   </div>
   <div class="card">
@@ -178,10 +181,15 @@ dialog::backdrop{background:#0b0f2bcc}
   <div class="card">
     <h2>Game settings</h2>
     <p id="setNote" class="empty"></p>
-    <div class="field"><b>Turn timer</b><div class="seg" id="timeSeg"></div></div>
+    <div class="field"><b>Turn timer (official: 30s)</b><div class="seg" id="timeSeg"></div></div>
     <div class="field">
-      <label class="chk"><input type="checkbox" id="lightning"> Lightning finish: timer halves once anyone has 5 letters or fewer</label>
+      <b>Official rules</b>
       <label class="chk"><input type="checkbox" id="steal"> Steal turns: from round 2, 1 turn in 5 makes you relight an opponent's letters for 15 seconds</label>
+      <label class="chk"><input type="checkbox" id="free"> Free turns: about 1 turn in 10, switch off any one letter and your turn ends</label>
+    </div>
+    <div class="field">
+      <b>House rules</b>
+      <label class="chk"><input type="checkbox" id="lightning"> Lightning finish: timer halves once anyone has 5 letters or fewer</label>
       <label class="chk"><input type="checkbox" id="easy"> Easy Q, X, Z: an answer that only contains one of them can claim it</label>
     </div>
     <button class="btn red" id="startBtn">Start game</button>
@@ -216,7 +224,6 @@ dialog::backdrop{background:#0b0f2bcc}
       <div class="hint" id="catHint"></div>
       <div class="picks" id="picks" hidden></div>
       <div class="row">
-        <button class="btn sm" id="rerollBtn" hidden>New category</button>
         <button class="btn sm" id="endBtn" hidden>End turn</button>
         <button class="btn sm" id="skipBtn" hidden>Skip player</button>
       </div>
@@ -249,12 +256,14 @@ dialog::backdrop{background:#0b0f2bcc}
 <dialog id="howDlg" class="rules">
   <h2>How to play</h2>
   <ol>
-    <li>Everyone starts with all 26 letters lit. Players take turns.</li>
-    <li>On your turn press <b>Spin</b>. A category appears, and 3 seconds later your clock starts (30 seconds by default).</li>
-    <li>Type answers that fit the category, or say them out loud (on a call) and tap the letter on the unit. Each one switches off the letter it starts with; tap a letter again to undo it. A name like “Taylor Swift” can use T or S, whichever you still have. “The”, “A” and “An” at the start don't count.</li>
-    <li>Every letter can be used once per game, and an answer can only be said once per game.</li>
-    <li>Everyone else can <b>Challenge</b> an answer they think doesn't fit. A challenged answer is struck and its letter lights up again.</li>
-    <li><b>Steal turns.</b> From round 2, about 1 turn in 5 is a Steal turn (the unit turns red). Pick an opponent; you get 15 seconds, and each answer turns one of <i>their</i> switched-off letters back on, so it must start with a letter they've already used.</li>
+    <li>Everyone starts with all 26 letters lit. Player 1 goes first, then turns pass in order.</li>
+    <li>On your turn press <b>Spin</b>. The unit picks a category; 3 seconds later your 30-second clock starts.</li>
+    <li>Call out things that fit the category. For each one, type it, or say it out loud and tap its first letter on the unit. That letter goes dark. Tap a letter again to relight it if you made a mistake.</li>
+    <li>Two-word answers, like names, count for only one letter: “Abraham Lincoln” can be used for A or L, not both.</li>
+    <li>Letters you switch off stay off for the rest of the game; next turn you only work with the letters you have left.</li>
+    <li>Other players judge: <b>Challenge</b> an answer that doesn't fit and its letter lights up again.</li>
+    <li><b>Steal turns</b> (the unit turns red): pick an opponent, then for 15 seconds each answer turns one of <i>their</i> dark letters back on.</li>
+    <li><b>Free turns</b> (the unit turns green): switch off any one of your letters, and your turn ends.</li>
     <li>First player to switch off all 26 letters wins on the spot.</li>
   </ol>
   <button class="btn solid" id="howClose">Got it</button>
@@ -284,6 +293,7 @@ const sfx={tap:()=>tone(880,.07),undo:()=>tone(300,.12),tick:()=>tone(1200,.04,'
   spin:()=>[0,1,2,3,4,5].forEach(i=>tone(500+i*60,.04,'square',.03,i*.06)),
   go:()=>{tone(660,.08);tone(990,.12,'square',.06,.09)},
   steal:()=>[0,1,2,3].forEach(i=>{tone(880,.12,'sawtooth',.06,i*.25);tone(660,.12,'sawtooth',.06,i*.25+.12)}),
+  free:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.1,'triangle',.08,i*.08)),
   turn:()=>{tone(523,.1);tone(784,.15,'square',.06,.1)},
   win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.16,'square',.06,i*.13))};
 
@@ -331,7 +341,8 @@ function effects(){
     if(S.state==='running')sfx.go();
     if(S.state==='timeup')sfx.buzz();
     if(S.state==='won')sfx.win();
-    if(S.state==='ready'&&S.steal)sfx.steal();
+    if(S.state==='ready'&&S.free)sfx.free();
+    else if(S.state==='ready'&&S.steal)sfx.steal();
     else if(S.state==='ready'&&isCur())sfx.turn();
     if(S.state==='running'&&isCur())setTimeout(()=>$('ansIn').focus(),30);
   }
@@ -363,8 +374,8 @@ function renderLobby(){
   $('lobPlayers').innerHTML=S.players.map(p=>`<div class="lp"><span class="dot ${p.online?'on':''}"></span><b>${esc(p.name)}${p.id===S.you?' <em>(you)</em>':''}${p.id===S.host?' <em>· host</em>':''}</b>${isHost()&&p.id!==S.you?`<button class="btn sm" data-kick="${esc(p.id)}">Remove</button>`:''}</div>`).join('');
   const h=isHost();
   $('timeSeg').innerHTML=[15,30,45,60,90].map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.settings.time}" ${h?'':'disabled'}>${t}s</button>`).join('');
-  $('lightning').checked=S.settings.lightning;$('easy').checked=S.settings.easy;$('steal').checked=S.settings.steal;
-  $('lightning').disabled=$('easy').disabled=$('steal').disabled=!h;
+  $('lightning').checked=S.settings.lightning;$('easy').checked=S.settings.easy;$('steal').checked=S.settings.steal;$('free').checked=S.settings.free;
+  $('lightning').disabled=$('easy').disabled=$('steal').disabled=$('free').disabled=!h;
   $('startBtn').hidden=!h;
   $('setNote').textContent=h?(S.players.length<2?'Share the code. You can start alone to practise.':'Everyone in? Start when ready.'):'The host picks settings and starts the game.';
 }
@@ -375,30 +386,41 @@ function renderGame(){
   const v=victimP(),steal=!!S.steal&&st!=='won';
   const shown=v||c;
   const left=new Set(shown?shown.left:'');
-  const canTap=mine&&st==='running';
+  const free=!!S.free&&st==='ready';
+  const canTap=mine&&(st==='running'||free);
   ring.classList.toggle('tap',canTap);
   document.querySelector('.unit').classList.toggle('steal',steal);
+  document.querySelector('.unit').classList.toggle('free',free);
   for(const l of L){const k=keys[l],on=left.has(l),claimed=S.turn.some(a=>a.letter===l&&!a.rejected);
     k.classList.toggle('on',on);
-    k.disabled=!(canTap&&(v?(!on||claimed):(on||claimed)));
+    k.disabled=!(canTap&&(free?on:v?(!on||claimed):(on||claimed)));
     k.setAttribute('aria-label',v?(on?`${l}: lit`:`${l}: tap to relight for ${v.name}`):on?`${l}: tap when you've said an answer`:`${l}: used`)}
   $('ringInfo').textContent=v?(v.id===S.you?'Your letters are being stolen!':`Stealing from ${v.name}`):c?(mine?'Your letters':`${c.name}’s letters`):'';
-  $('lcdWho').textContent=c?(mine?(steal?'YOU STEAL':'YOUR TURN'):c.name.toUpperCase()):'';
+  $('lcdWho').textContent=c?(mine?(steal?'YOU STEAL':free?'FREE LETTER':'YOUR TURN'):c.name.toUpperCase()):'';
   const go=$('goBtn');
   const picking=steal&&st==='ready'&&!v;
-  go.disabled=!(mine&&st==='ready'&&!picking);
-  go.textContent=picking?(mine?'Pick a player':'Choosing'):st==='ready'?(mine?'Spin':'Waiting'):st==='category'?'Get ready':st==='running'?(mine?'Go go go':'Live'):st==='timeup'?'Time':'Done';
+  go.disabled=!(mine&&st==='ready'&&!picking&&!free);
+  go.textContent=free?(mine?'Tap a letter':'Choosing'):picking?(mine?'Pick a player':'Choosing'):st==='ready'?(mine?'Spin':'Waiting'):st==='category'?'Get ready':st==='running'?(mine?'Go go go':'Live'):st==='timeup'?'Time':'Done';
   $('ansForm').hidden=!(mine&&st==='running');
   if(!(mine&&st==='running'))$('nope').textContent='';
   tickLcd();
 
   // category card
-  if(S.cat&&st!=='ready'){
+  const freeDone=S.turn.some(a=>a.free);
+  if(freeDone&&st==='timeup'){
+    $('catNo').textContent=`Round ${S.round} · Free turn`;
+    $('catName').textContent=`${c.name} switched off ${S.turn[0].letter}`;
+    $('catHint').textContent='Passing the unit to the next player…';
+  }else if(S.cat&&st!=='ready'){
     $('catNo').textContent=`Category ${S.cat.n}`;$('catName').textContent=S.cat.name;
     $('catHint').textContent=(S.cat.hint?S.cat.hint+' ':'')+(st==='timeup'?`Time’s up for ${c.name}.`:st==='category'?'Clock starts in a moment…':
       v?(mine?`Steal! Each answer relights one of ${v.name}’s used letters. Type it, or tap the grey letter.`:`${c.name} is stealing from ${v.id===S.you?'you':v.name}. Challenge anything that doesn’t fit.`):
       mine?'Type an answer, or say it out loud and tap its letter on the unit.':`${c.name} is answering. Challenge anything that doesn’t fit.`);
     if(v)$('catNo').textContent=`Steal from ${v.name} · Category ${S.cat.n}`;
+  }else if(free){
+    $('catNo').textContent=`Round ${S.round} · Free turn`;
+    $('catName').textContent=mine?'Free letter!':`${c.name} got a Free turn`;
+    $('catHint').textContent=mine?'Tap any lit letter on the unit to switch it off. Then your turn ends.':`${c.name} is picking one letter to switch off.`;
   }else if(steal&&st==='ready'){
     $('catNo').textContent=`Round ${S.round} · Steal turn`;
     $('catName').textContent=mine?'Steal! Who do you rob?':`${c.name} got a Steal turn`;
@@ -410,16 +432,15 @@ function renderGame(){
   }
   const pk=$('picks');pk.hidden=!(picking&&mine);
   if(!pk.hidden)pk.innerHTML=stealers().slice().sort((a,b)=>a.left.length-b.left.length).map(p=>`<button type="button" data-victim="${esc(p.id)}">${esc(p.name)}<span>${p.left.length} left</span></button>`).join('');
-  $('rerollBtn').hidden=!(mine&&st==='category'&&!S.rerolled);
   $('endBtn').hidden=!((mine||isHost())&&st==='running');
   $('skipBtn').hidden=!(isHost()&&!mine&&(st==='ready'||st==='category'));
 
   // this turn's answers
-  $('feed').innerHTML=S.turn.length?S.turn.map(a=>`<li class="${a.rejected?'x':''} ${v?'s':''}"><span class="l">${esc(a.letter)}</span><span class="t">${a.text?esc(a.text):'<i>Said out loud</i>'}${a.rejected?`<small>challenged by ${esc(a.by)}</small>`:v?`<small>relit for ${esc(v.name)}</small>`:''}</span>${!a.rejected&&(st==='running'||st==='timeup')?`<button class="btn sm" data-rej="${a.i}">${mine?'Withdraw':'Challenge'}</button>`:''}</li>`).join(''):'<p class="empty">No answers yet.</p>';
+  $('feed').innerHTML=S.turn.length?S.turn.map(a=>`<li class="${a.rejected?'x':''} ${v?'s':''} ${a.free?'f':''}"><span class="l">${esc(a.letter)}</span><span class="t">${a.free?'<i>Free letter</i>':a.text?esc(a.text):'<i>Said out loud</i>'}${a.rejected?`<small>challenged by ${esc(a.by)}</small>`:v?`<small>relit for ${esc(v.name)}</small>`:''}</span>${!a.rejected&&!a.free&&(st==='running'||st==='timeup')?`<button class="btn sm" data-rej="${a.i}">${mine?'Withdraw':'Challenge'}</button>`:''}</li>`).join(''):'<p class="empty">No answers yet.</p>';
 
   // players
   $('players').innerHTML=S.players.map((p,i)=>`<div class="p${i===S.cur?' now':''}"><span class="dot ${p.online?'on':''}" title="${p.online?'online':'offline'}"></span><b>${esc(p.name)}${p.id===S.you?' <em>(you)</em>':''}${p.id===S.host?' <em>· host</em>':''}</b><span class="n">${p.left.length}</span><div class="bar"><span style="width:${(26-p.left.length)/26*100}%"></span></div><div class="left">${esc(p.left.split('').join(' '))||'—'}</div></div>`).join('');
-  $('hist').innerHTML=S.history.slice().reverse().map(h=>`<li class="${h.rejected?'x':''}"><b>${esc(h.letter)}</b> ${h.text?esc(h.text):'<i>said out loud</i>'} <span style="opacity:.6">— ${esc(h.who)}${h.from?` stole from ${esc(h.from)}`:''}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>';
+  $('hist').innerHTML=S.history.slice().reverse().map(h=>`<li class="${h.rejected?'x':''}"><b>${esc(h.letter)}</b> ${h.free?'<i>free letter</i>':h.text?esc(h.text):'<i>said out loud</i>'} <span style="opacity:.6">— ${esc(h.who)}${h.from?` stole from ${esc(h.from)}`:''}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>';
 }
 
 /* clock: runs locally against the server's deadline */
@@ -428,11 +449,13 @@ function tickLcd(){
   const st=S.state,c=curP(),r=remain();
   const big=$('lcdBig'),sub=$('lcdSub');
   $('lcd').classList.toggle('warn',st==='running'&&r<=5);
-  if(st==='ready'&&S.steal){big.textContent='STEAL';sub.textContent=victimP()?'GET READY':'PICK A PLAYER'}
+  if(st==='ready'&&S.free){big.textContent='FREE';sub.textContent='PICK A LETTER'}
+  else if(st==='ready'&&S.steal){big.textContent='STEAL';sub.textContent=victimP()?'GET READY':'PICK A PLAYER'}
   else if(st==='ready'){big.textContent=String(c?c.left.length:0).padStart(2,'0');sub.textContent='LETTERS LEFT'}
   else if(st==='category'){big.textContent=String(S.cat.n).padStart(2,'0');sub.textContent=`${S.turnLen} SEC · STARTS IN ${r}`}
   else if(st==='running'){big.textContent=':'+String(r).padStart(2,'0');sub.textContent=victimP()?`STEALING · ${S.turn.filter(a=>!a.rejected).length} RELIT`:`${c.left.length} LEFT`;
     if(r<=5&&r>0&&r!==lastTick){lastTick=r;sfx.tick()}}
+  else if(st==='timeup'&&S.turn.some(a=>a.free)){big.textContent='FREE';sub.textContent=`${S.turn[0].letter} OFF`}
   else if(st==='timeup'){big.textContent='0:00';sub.textContent=`${S.turn.filter(a=>!a.rejected).length} SCORED`}
   else if(st==='won'){big.textContent='WIN';sub.textContent='A TO Z!'}
   const leds=[...$('leds').children],f=st==='running'?r/S.turnLen:0;
@@ -462,12 +485,13 @@ $('timeSeg').onclick=e=>{const t=+e.target.dataset.t;if(t&&isHost())send({t:'set
 $('lightning').onchange=e=>send({t:'settings',settings:{lightning:e.target.checked}});
 $('easy').onchange=e=>send({t:'settings',settings:{easy:e.target.checked}});
 $('steal').onchange=e=>send({t:'settings',settings:{steal:e.target.checked}});
+$('free').onchange=e=>send({t:'settings',settings:{free:e.target.checked}});
 $('catCard').addEventListener('click',e=>{const b=e.target.closest('[data-victim]');if(b)send({t:'victim',id:b.dataset.victim})});
 $('startBtn').onclick=()=>send({t:'start'});
 $('lobPlayers').onclick=e=>{const id=e.target.dataset.kick;if(id)send({t:'kick',id})};
 $('goBtn').onclick=()=>send({t:'spin'});
-ring.addEventListener('click',e=>{const k=e.target.closest('.k');if(k&&!k.disabled)send({t:'mark',letter:k.dataset.l})});
-$('rerollBtn').onclick=()=>send({t:'reroll'});
+ring.addEventListener('click',e=>{const k=e.target.closest('.k');if(!k||k.disabled)return;
+  send({t:S.free&&S.state==='ready'?'free':'mark',letter:k.dataset.l})});
 $('endBtn').onclick=()=>send({t:'endturn'});
 $('skipBtn').onclick=()=>send({t:'skip'});
 $('ansForm').onsubmit=e=>{e.preventDefault();const v=$('ansIn').value.trim();if(!v)return;send({t:'answer',text:v});$('ansIn').value=''};

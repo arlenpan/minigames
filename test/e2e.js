@@ -12,7 +12,7 @@ const WORDS = 'Apple Banana Cherry Date Elderberry Fig Grape Huckleberry Imbe Ja
 const shots = process.env.SHOTS;
 
 (async () => {
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, A2Z_STEAL_ODDS: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, A2Z_STEAL_ODDS: '0', A2Z_FREE_ODDS: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => srv.stdout.once('data', r));
   const browser = await chromium.launch();
   const errors = [];
@@ -73,8 +73,8 @@ const shots = process.env.SHOTS;
     await p.fill('#ansIn', 'The Beatles'); await p.press('#ansIn', 'Enter');
     await p.fill('#ansIn', 'Tom Thumb'); await p.press('#ansIn', 'Enter'); // T already gone
     await p.waitForFunction(() => document.getElementById('nope').textContent.includes('No unused letter'));
-    await p.fill('#ansIn', 'taylor swift'); await p.press('#ansIn', 'Enter'); // duplicate
-    await p.waitForFunction(() => document.getElementById('nope').textContent.includes('already used'));
+    await p.fill('#ansIn', 'taylor swift'); await p.press('#ansIn', 'Enter'); // same answer twice in one turn
+    await p.waitForFunction(() => document.getElementById('nope').textContent.includes('already scored this turn'));
     await other.waitForFunction(() => document.querySelectorAll('#feed li').length === 2);
     const letters = await other.$$eval('#feed .l', els => els.map(e => e.textContent));
     assert.deepStrictEqual(letters, ['T', 'B']);

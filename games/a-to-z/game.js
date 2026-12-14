@@ -7,13 +7,14 @@ const crypto = require('crypto');
 const CATS = require('./categories');
 
 const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const MAX_PLAYERS = 8;
+const MAX_PLAYERS = 6;              // official: 2 to 6 players or teams
 const CATEGORY_LEAD_MS = 3000;     // category shown before the clock starts
 const TIMEUP_MS = 4000;            // pause between turns
 const OFFLINE_SKIP_MS = 15000;     // skip an absent player's turn after this
 const ROOM_TTL_MS = 30 * 60 * 1000;
 // chance a turn (from round 2) is a Steal turn; A2Z_STEAL_ODDS overrides it for tests
 const STEAL_ODDS = process.env.A2Z_STEAL_ODDS !== undefined ? +process.env.A2Z_STEAL_ODDS : 0.2;
+const FREE_ODDS = process.env.A2Z_FREE_ODDS !== undefined ? +process.env.A2Z_FREE_ODDS : 0.1;
 const STEAL_SECONDS = 15;          // a Steal turn's clock, as on the handheld
 
 // ---------- helpers ----------
@@ -32,12 +33,11 @@ const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').tri
 const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 
 // The letter an answer claims: the first letter of its first word that is
-// still lit (so a two-word name can use either initial). Leading articles
-// don't count. With easy Q/X/Z on, an answer may also claim Q, X or Z if it
-// merely contains it.
+// still available, so "Abraham Lincoln" gives A or L but never both. With the
+// easy Q/X/Z house rule on, an answer may also claim Q, X or Z if it merely
+// contains it.
 function claimLetter(text, lit, easy) {
   let words = norm(text).split(/[^A-Z0-9]+/).filter(Boolean);
-  if (words.length > 1 && ['THE', 'A', 'AN'].includes(words[0])) words = words.slice(1);
   for (const w of words) if (/^[A-Z]/.test(w) && lit.has(w[0])) return w[0];
   if (easy) { const all = words.join(''); for (const c of 'QXZ') if (all.includes(c) && lit.has(c)) return c; }
   return null;
@@ -47,10 +47,10 @@ function claimLetter(text, lit, easy) {
 function createRoom() {
   const room = {
     code: newCode(), players: [], hostId: null,
-    settings: { time: 30, lightning: true, easy: false, steal: true },
+    settings: { time: 30, lightning: false, easy: false, steal: true, free: true },
     state: 'lobby', cur: 0, round: 1, cat: null, endsAt: 0, rerolled: false,
     turn: [], history: [], used: new Set(), deck: [], winner: null,
-    timer: null, skipTimer: null, lastActive: Date.now(), turnLen: 30, steal: null,
+    timer: null, skipTimer: null, lastActive: Date.now(), turnLen: 30, steal: null, free: false,
   };
   rooms.set(room.code, room);
   return room;
@@ -84,7 +84,7 @@ function snapshot(room, you) {
     code: room.code, host: room.hostId, settings: room.settings,
     state: room.state, cur: room.cur, round: room.round, endsAt: room.endsAt, turnLen: room.turnLen,
     rerolled: room.rerolled, winner: room.winner,
-    steal: room.steal && { victim: room.steal.victim },
+    steal: room.steal && { victim: room.steal.victim }, free: room.free,
     cat: c && { n: room.cat + 1, name: c[0], hint: c[1] },
     players: room.players.map(p => ({ id: p.id, name: p.name, online: p.sockets.size > 0, left: L.filter(x => p.on.has(x)).join('') })),
     turn: room.turn,
@@ -112,13 +112,16 @@ function startGame(room) {
   clearTimers(room);
   for (const p of room.players) p.on = new Set(L);
   Object.assign(room, { state: 'ready', round: 1, cat: null, turn: [], history: [], used: new Set(), winner: null, deck: shuffle(CATS.map((_, i) => i)) });
-  room.cur = crypto.randomInt(room.players.length);
+  room.cur = 0; // player 1 goes first
   beginTurn(room);
 }
 function beginTurn(room) {
   room.state = 'ready'; room.cat = null; room.turn = []; room.rerolled = false; room.endsAt = 0;
+  room.used = new Set(); // an answer can't score twice in one turn
   room.steal = room.settings.steal && room.round > 1 && victims(room).length && Math.random() < STEAL_ODDS
     ? { victim: null } : null;
+  // Free turn: switch off any one of your letters, then the turn ends
+  room.free = !room.steal && room.settings.free && Math.random() < FREE_ODDS;
   armSkip(room);
   broadcast(room);
 }
@@ -150,7 +153,7 @@ function advance(room) {
   if (!n) return;
   // archive the finished turn's answers
   const who = room.players[room.cur]?.name, from = victim(room)?.name || null;
-  for (const a of room.turn) room.history.push({ who, text: a.text, letter: a.letter, rejected: a.rejected, from });
+  for (const a of room.turn) room.history.push({ who, text: a.text, letter: a.letter, rejected: a.rejected, from, free: !!a.free });
   room.turn = [];
   // next player who is online; if nobody is, just take the next seat
   let next = room.cur;
@@ -246,6 +249,7 @@ function handle(ws, msg) {
       if (typeof s.lightning === 'boolean') room.settings.lightning = s.lightning;
       if (typeof s.easy === 'boolean') room.settings.easy = s.easy;
       if (typeof s.steal === 'boolean') room.settings.steal = s.steal;
+      if (typeof s.free === 'boolean') room.settings.free = s.free;
       return broadcast(room);
     }
     case 'start':
@@ -256,7 +260,7 @@ function handle(ws, msg) {
       clearTimers(room); room.state = 'lobby'; room.winner = null;
       return broadcast(room);
     case 'spin':
-      if (!isCur || room.state !== 'ready' || (room.steal && !room.steal.victim)) return;
+      if (!isCur || room.state !== 'ready' || room.free || (room.steal && !room.steal.victim)) return;
       return spin(room);
     case 'victim': {
       if (!isCur || room.state !== 'ready' || !room.steal || room.steal.victim) return;
@@ -265,17 +269,22 @@ function handle(ws, msg) {
       room.steal.victim = v.id;
       return spin(room);
     }
-    case 'reroll':
-      if (!isCur || room.state !== 'category' || room.rerolled) return;
-      room.rerolled = true;
-      return spin(room);
+    case 'free': {
+      if (!isCur || room.state !== 'ready' || !room.free) return;
+      const letter = String(msg.letter || '').toUpperCase();
+      if (!p.on.has(letter)) return;
+      p.on.delete(letter);
+      room.turn.push({ i: 0, text: '', letter, key: null, rejected: false, by: null, free: true });
+      if (!p.on.size) return win(room, p);
+      return timeUp(room);
+    }
     case 'answer': {
       if (!isCur || room.state !== 'running') return;
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!text) return;
       const key = norm(text).replace(/[^A-Z0-9]/g, '');
       if (!key) return send(ws, { t: 'nope', msg: 'That needs letters.' });
-      if (room.used.has(key)) return send(ws, { t: 'nope', msg: `“${text}” was already used this game.` });
+      if (room.used.has(key)) return send(ws, { t: 'nope', msg: `“${text}” already scored this turn.` });
       const letter = claimLetter(text, pool(room), room.settings.easy);
       if (!letter) return send(ws, { t: 'nope', msg: room.steal
         ? `${victim(room)?.name || 'They'} hasn’t used any letter in “${text}”.`
@@ -308,7 +317,7 @@ function handle(ws, msg) {
       // giver can also withdraw their own
       if (!['running', 'timeup'].includes(room.state)) return;
       const a = room.turn[msg.i | 0];
-      if (!a || a.rejected) return;
+      if (!a || a.rejected || a.free) return;
       if (curPlayer(room) === p) { withdraw(room, a); return broadcast(room); }
       a.rejected = true; a.by = p.name;
       revert(room, a);
