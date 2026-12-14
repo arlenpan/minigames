@@ -1,0 +1,13 @@
+{
+  "name": "minigames",
+  "version": "1.0.0",
+  "description": "Real-time party minigames over WebSockets",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/e2e.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

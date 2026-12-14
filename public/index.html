@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minigames</title>
+<meta name="description" content="Quick party games to play with friends online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#14183a);--ink:light-dark(#1a1633,#f4f1ff);--panel:light-dark(#fff8df,#1f2550);--line:light-dark(#1a163322,#ffffff22);--accent:#ff3b2f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:48px 0 28px}
+h1{font:400 clamp(40px,8vw,84px)/1 Bungee,sans-serif;margin:0}
+header p{font-size:clamp(18px,2.2vw,22px);max-width:36em;margin:14px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:28px;padding-bottom:56px;align-items:start}
+.game{display:grid;grid-template-rows:auto 1fr;background:var(--panel);border:4px solid var(--ink);border-radius:28px;overflow:hidden;box-shadow:8px 8px 0 var(--ink);text-decoration:none;transition:translate .12s,box-shadow .12s}
+a.game:hover{translate:-3px -3px;box-shadow:11px 11px 0 var(--ink)}
+.art{aspect-ratio:16/10;display:grid;place-items:center;position:relative;overflow:hidden}
+.ring{position:relative;width:62%;aspect-ratio:1}
+.ring span{position:absolute;left:calc(50% + var(--x)*44%);top:calc(50% + var(--y)*44%);translate:-50% -50%;width:10.5%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 clamp(9px,1.3vw,13px) Bungee,sans-serif;background:radial-gradient(circle at 50% 40%,#fff5b0,#ffd23f 55%,#f2a400);color:#7a1d00;box-shadow:0 3px 0 #a85f00}
+.ring span.off{background:#c9c3e6;color:#4b4672;box-shadow:0 3px 0 #6c66a0}
+.ring i{position:absolute;inset:24%;border-radius:50%;background:#0e1f74;display:grid;place-items:center;font:400 clamp(16px,3vw,28px) Bungee,sans-serif;color:#b9d98a;font-style:normal}
+.body{padding:20px 22px 22px;display:grid;gap:10px;align-content:start}
+.body h2{font:400 28px/1.1 Bungee,sans-serif;margin:0}
+.body p{margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
+.tags span{border:2px solid var(--ink);border-radius:999px;padding:2px 10px;font-weight:800}
+.tags span:first-child{background:var(--accent);border-color:var(--accent);color:#fff}
+.play{justify-self:start;margin-top:6px;font:400 18px Bungee,sans-serif;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 22px}
+.alt{font-size:15px;font-weight:800}
+.soon{border-style:dashed;box-shadow:none;place-content:center;text-align:center;padding:40px 24px;min-height:220px;opacity:.75}
+.soon h2{font:400 24px Bungee,sans-serif;margin:0 0 6px}
+footer{padding:0 0 32px;font-size:14px;opacity:.7}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Minigames</h1>
+    <p>Quick party games for friends. Make a room, send the link, play together in real time.</p>
+  </header>
+  <main class="grid" id="list"><p>Loading games…</p></main>
+  <footer>More games on the way.</footer>
+</div>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// little picture of each game; falls back to a plain colour field
+const art={
+  'a-to-z':()=>`<div class="ring">${[...L].map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/26;
+    return `<span class="${'ACFKQTX'.includes(c)?'off':''}" style="--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}">${c}</span>`}).join('')}<i>:30</i></div>`
+};
+fetch('games.json').then(r=>r.json()).then(games=>{
+  document.getElementById('list').innerHTML=games.map(g=>`
+    <article class="game">
+      <a class="art" href="${esc(g.href)}" style="background:${esc(g.color)}" aria-label="Play ${esc(g.name)}">${art[g.id]?art[g.id]():''}</a>
+      <div class="body">
+        <h2>${esc(g.name)}</h2>
+        <p>${esc(g.tagline)}</p>
+        <div class="tags"><span>${esc(g.mode)}</span><span>${esc(g.players)}</span><span>${esc(g.minutes)}</span></div>
+        <a class="play" href="${esc(g.href)}">Play</a>
+        ${g.extra?`<a class="alt" href="${esc(g.extra.href)}">${esc(g.extra.label)}</a>`:''}
+      </div>
+    </article>`).join('')+`<div class="game soon"><h2>Next game</h2><p>Coming soon.</p></div>`;
+}).catch(()=>{document.getElementById('list').innerHTML='<p>Couldn’t load the game list. Refresh to try again.</p>'});
+}
+</script>
+</body>
+</html>
