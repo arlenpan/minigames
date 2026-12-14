@@ -43,9 +43,13 @@ Based on the electronic handheld game of the same name.
    "The", "A" and "An" don't count.
 4. A letter can be used once per game, and an answer can be said once per game.
 5. Other players can **Challenge** an answer; it's struck and its letter relights.
-6. First player to switch off all 26 letters wins.
+6. **Steal turns:** from round 2, 1 turn in 5 is a Steal turn (the unit turns red).
+   The player picks an opponent and gets 15 seconds; each answer turns one of the
+   opponent's switched-off letters back on, so it must start with a letter they've used.
+   Challenges and tap-to-mark work the same way.
+7. First player to switch off all 26 letters wins.
 
-Host options: timer (15–90 s), *lightning finish* (timer halves once anyone has
+Host options: timer (15–90 s), *steal turns* (on by default), *lightning finish* (timer halves once anyone has
 5 or fewer letters), and *easy Q/X/Z* (an answer containing one of those can claim it).
 
 The category list is this project's own.
@@ -65,5 +69,5 @@ hosts (Vercel, Netlify functions) don't.
 
 ```bash
 npm i --no-save playwright && npx playwright install chromium   # once
-npm test   # 3 browsers play a full game against a live server
+npm test   # browsers play full games, including a forced Steal turn, against a live server
 ```

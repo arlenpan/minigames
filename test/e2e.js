@@ -12,7 +12,7 @@ const WORDS = 'Apple Banana Cherry Date Elderberry Fig Grape Huckleberry Imbe Ja
 const shots = process.env.SHOTS;
 
 (async () => {
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, A2Z_STEAL_ODDS: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => srv.stdout.once('data', r));
   const browser = await chromium.launch();
   const errors = [];
