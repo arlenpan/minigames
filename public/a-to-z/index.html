@@ -332,7 +332,12 @@ function send(m){if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));else if(m.t
 function setNet(c,t){$('net').className='net '+c;$('netTxt').textContent=t}
 const myName=()=>$('nameIn').value.trim()||store.get('az-name')||'Player';
 
+// A new deploy restarts the server: reload so this tab runs the new code.
+let version=null;
+function checkVersion(v){if(!v)return;if(version&&v!==version){location.reload();return true}version=v}
 function onMsg(m){
+  if(checkVersion(m.v))return;
+  if(m.t==='hello')return;
   if(m.t==='joined'){room=m.code;store.set('az-token-'+m.code,m.token);if(location.hash!=='#'+m.code)history.replaceState(null,'','#'+m.code)}
   else if(m.t==='state'){offset=m.now-Date.now();prev=S;S=m;effects();render()}
   else if(m.t==='error'){if(m.fatal){room=null;S=null;history.replaceState(null,'',location.pathname);render()}$('homeErr').textContent=m.msg;toast(m.msg)}

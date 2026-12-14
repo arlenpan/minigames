@@ -5,6 +5,8 @@
 
 const crypto = require('crypto');
 const PACKS = require('./packs');
+// identifies this deploy; open pages reload when it changes (Render sets RENDER_GIT_COMMIT)
+const VERSION = (process.env.RENDER_GIT_COMMIT || String(Date.now())).slice(0, 12);
 const PACK_IDS = new Set(PACKS.map(p => p.id));
 // what the lobby shows for each pack
 const PACK_INFO = PACKS.map(p => ({ id: p.id, name: p.name, blurb: p.blurb, count: p.cats.length, sample: p.cats.slice(0, 3).map(x => x[0]) }));
@@ -85,7 +87,7 @@ function revert(room, a) {
 function snapshot(room, you) {
   const c = room.cat !== null && !['lobby', 'ready'].includes(room.state) ? room.cats[room.cat] : null;
   return {
-    t: 'state', now: Date.now(), you,
+    t: 'state', now: Date.now(), you, v: VERSION,
     code: room.code, host: room.hostId, settings: room.settings,
     state: room.state, cur: room.cur, round: room.round, endsAt: room.endsAt, turnLen: room.turnLen,
     rerolled: room.rerolled, winner: room.winner,
@@ -250,7 +252,7 @@ function handle(ws, msg) {
     if (!room.hostId) room.hostId = p.id;
     p.sockets.add(ws);
     ws.player = p; ws.room = room;
-    send(ws, { t: 'joined', code: room.code, token: p.token, id: p.id });
+    send(ws, { t: 'joined', code: room.code, token: p.token, id: p.id, v: VERSION });
     return broadcast(room);
   }
 
@@ -374,6 +376,7 @@ function detach(ws) {
 
 // ---------- connections ----------
 function connection(ws) {
+  send(ws, { t: 'hello', v: VERSION });
   ws.bucket = { n: 0, at: Date.now() };
   ws.on('message', data => {
     const now = Date.now(), b = ws.bucket;
