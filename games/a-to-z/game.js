@@ -167,6 +167,14 @@ function removePlayer(room, id) {
   broadcast(room);
 }
 
+// The answer giver takes an answer back: it disappears from the turn.
+function withdraw(room, a) {
+  curPlayer(room).on.add(a.letter);
+  if (a.key) room.used.delete(a.key);
+  room.turn.splice(room.turn.indexOf(a), 1);
+  room.turn.forEach((x, i) => { x.i = i; });
+}
+
 // ---------- messages ----------
 function handle(ws, msg) {
   const t = msg && msg.t;
@@ -237,6 +245,23 @@ function handle(ws, msg) {
       if (!p.on.size) return win(room, p);
       return broadcast(room);
     }
+    case 'mark': {
+      // tap a letter on the unit: the answer was said out loud, nothing typed.
+      // Tapping a letter you switched off this turn switches it back on.
+      if (!isCur || room.state !== 'running') return;
+      const letter = String(msg.letter || '').toUpperCase();
+      if (!L.includes(letter)) return;
+      if (p.on.has(letter)) {
+        p.on.delete(letter);
+        room.turn.push({ i: room.turn.length, text: '', letter, key: null, rejected: false, by: null });
+        if (!p.on.size) return win(room, p);
+        return broadcast(room);
+      }
+      const a = room.turn.find(x => x.letter === letter && !x.rejected);
+      if (!a) return;
+      withdraw(room, a);
+      return broadcast(room);
+    }
     case 'reject': {
       // any player can challenge an answer from the current turn; the answer
       // giver can also withdraw their own
@@ -244,9 +269,10 @@ function handle(ws, msg) {
       const a = room.turn[msg.i | 0];
       if (!a || a.rejected) return;
       const owner = curPlayer(room);
+      if (owner === p) { withdraw(room, a); return broadcast(room); }
       a.rejected = true; a.by = p.name;
       owner.on.add(a.letter);
-      room.used.delete(a.key);
+      if (a.key) room.used.delete(a.key);
       return broadcast(room);
     }
     case 'endturn':

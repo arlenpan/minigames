@@ -87,6 +87,18 @@ const shots = process.env.SHOTS;
     await p.waitForSelector('#feed li.x');
     if (shots) await p.screenshot({ path: `${shots}/game-player.png` });
 
+    // tap-to-mark: said out loud, no typing
+    assert.ok(await other.isDisabled('.k[data-l="K"]'), 'watchers cannot tap letters');
+    await p.click('.k[data-l="K"]');
+    await other.waitForFunction(() => [...document.querySelectorAll('#feed li')].some(li => li.textContent.includes('Said out loud') && li.querySelector('.l').textContent === 'K'));
+    await other.waitForSelector('.k[data-l="K"]:not(.on)');
+    await p.click('.k[data-l="K"]');               // tap again: undo, entry disappears
+    await other.waitForSelector('.k.on[data-l="K"]');
+    await other.waitForFunction(() => document.querySelectorAll('#feed li').length === 2);
+    await p.click('.k[data-l="K"]');               // and mark it for real
+    await other.waitForSelector('.k[data-l="K"]:not(.on)');
+    if (shots) await p.screenshot({ path: `${shots}/tap.png` });
+
     // reconnect: reloading keeps the seat
     await other.reload();
     await other.waitForSelector('#vGame:not([hidden])');

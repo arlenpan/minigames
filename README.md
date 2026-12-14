@@ -37,7 +37,8 @@ Based on the electronic handheld game of the same name.
 
 1. Everyone starts with all 26 letters lit; players take turns.
 2. On your turn, spin for a category; after 3 seconds your clock runs (30 s by default).
-3. Type answers that fit. Each answer switches off the letter it starts with.
+3. Type answers that fit, or say them out loud and tap the letter on the unit
+   (handy on a voice call; tap again to undo). Each answer switches off the letter it starts with.
    A multi-word name can use any of its initials you still have; leading
    "The", "A" and "An" don't count.
 4. A letter can be used once per game, and an answer can be said once per game.
