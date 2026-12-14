@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#14183a);--ink:light-dark(#1a1633,#f4f1ff);--shell:#2346d8;--shell2:#1631a8;--edge:#0e1f74;--key:#f4f1ff;--led:#ff3b2f;--lcd:#b9d98a;--lcdink:#1d2b12;--panel:light-dark(#fff8df,#1f2550);--line:light-dark(#1a163322,#ffffff22);--accent:#ff3b2f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -44,6 +45,14 @@ main{max-width:1240px;margin:0 auto;padding:16px 20px 40px;display:grid;grid-tem
 .leds i{width:14px;height:14px;border-radius:50%;background:#0b1655;box-shadow:inset 0 2px 3px #000a}
 .leds i.lit{background:var(--led);box-shadow:0 0 10px var(--led)}
 @keyframes blink{50%{opacity:.15}}
+.unit.steal{background:radial-gradient(circle at 30% 20%,#ff6a4d,#d8261b 45%,#9e130b);box-shadow:0 10px 0 #5e0a05,0 26px 40px #0006,inset 0 3px 0 #ffffff40}
+.unit.steal .core{background:#5e0a05}
+.unit.free{background:radial-gradient(circle at 30% 20%,#35d0a5,#139a74 45%,#0b6b50);box-shadow:0 10px 0 #06402f,0 26px 40px #0006,inset 0 3px 0 #ffffff40}
+.unit.free .core{background:#06402f}
+.ring.tap .k.on:not(:disabled){outline:3px solid #fff;outline-offset:2px}
+.picks{display:grid;gap:8px;margin-top:8px}
+.picks button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--ink);background:none;font-weight:900;text-align:start}
+.picks span{font:400 16px Bungee,sans-serif;color:var(--accent);white-space:nowrap}
 
 /* side */
 aside{display:grid;gap:20px}
@@ -69,7 +78,7 @@ h2{font:400 20px Bungee,sans-serif;margin:0 0 12px}
 .left{font-family:'Share Tech Mono',monospace;font-size:14px;opacity:.75;grid-column:2/4;letter-spacing:.08em;word-break:break-all}
 
 /* dialogs */
-dialog{border:0;border-radius:26px;padding:0;max-width:min(560px,calc(100vw - 24px));width:100%;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0008}
+dialog{border:0;border-radius:26px;padding:0;max-width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 24px);width:100%;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0008}
 dialog::backdrop{background:#0b0f2bcc}
 .dlg{padding:24px}
 .dlg h2{font-size:26px}
@@ -80,6 +89,15 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .seg button{min-width:56px;min-height:44px;border-radius:999px;border:2px solid var(--ink);background:none;font-weight:800}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.pack{display:grid;gap:2px;text-align:start;padding:10px 12px;border-radius:14px;border:2px solid var(--ink);background:none;min-height:44px}
+.pack b{font-weight:900;display:flex;justify-content:space-between;gap:6px}
+.pack b span{font:400 13px Bungee,sans-serif;opacity:.7}
+.pack small{opacity:.75;font-size:13px;line-height:1.3}
+.pack[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+textarea{font:inherit;font-size:16px;width:100%;min-height:90px;padding:10px 12px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);resize:vertical}
+.sub-h{font-weight:900;margin-top:4px}
+.muted{opacity:.7;font-weight:600}
 .chk{display:flex;gap:10px;align-items:center;font-weight:700}
 .chk input{width:22px;min-height:22px;accent-color:var(--accent)}
 .rules ol{padding-inline-start:20px;margin:8px 0}
@@ -120,8 +138,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;font-size:13px;opacity
       <div class="no" id="catNo">Category</div>
       <div class="name" id="catName">Press Start to spin</div>
       <div class="hint" id="catHint">Pass the unit to the player shown on the screen.</div>
+      <div class="picks" id="picks" hidden></div>
       <div class="row">
-        <button class="btn" id="rerollBtn" disabled>New category</button>
         <button class="btn" id="endBtn" disabled>End turn</button>
       </div>
     </div>
@@ -136,17 +154,29 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;font-size:13px;opacity
     </div>
   </aside>
 </main>
-<footer>Keyboard: Space starts or stops, letters A–Z switch lights off, Backspace undoes. Categories are this page's own list.</footer>
+<footer>Keyboard: Space presses the big button, letters A–Z press letter keys, Backspace undoes. Categories are this project's own packs.</footer>
 
 <dialog id="setupDlg">
   <form class="dlg" id="setupForm" method="dialog">
     <h2>New game</h2>
-    <div class="field"><label>Players</label><div class="seg" id="countSeg"></div></div>
+    <div class="field"><label>Players or teams</label><div class="seg" id="countSeg"></div></div>
     <div class="field"><label>Names</label><div class="names" id="nameBox"></div></div>
-    <div class="field"><label>Timer</label><div class="seg" id="timeSeg"></div></div>
+    <div class="field"><label>Timer <span class="muted">(official: 30s)</span></label><div class="seg" id="timeSeg"></div></div>
     <div class="field">
-      <label class="chk"><input type="checkbox" id="lightning" checked> Lightning finish: timer halves once a player has 5 letters or fewer left</label>
-      <label class="chk"><input type="checkbox" id="hardOff"> Allow Q, X and Z answers to be "contains" instead of "starts with"</label>
+      <div class="sub-h">Official rules</div>
+      <label class="chk"><input type="checkbox" id="steal"> Steal turns: from round 2, 1 turn in 5 makes you relight an opponent's letters for 15 seconds</label>
+      <label class="chk"><input type="checkbox" id="free"> Free turns: about 1 turn in 10, switch off any one letter and your turn ends</label>
+      <div class="sub-h">House rules</div>
+      <label class="chk"><input type="checkbox" id="lightning"> Lightning finish: timer halves once anyone has 5 letters or fewer</label>
+      <label class="chk"><input type="checkbox" id="easy"> Easy Q, X, Z: an answer that only contains one of them can claim it</label>
+    </div>
+    <div class="field">
+      <label>Category packs <span class="muted" id="packNote"></span></label>
+      <div class="packs" id="packs"></div>
+    </div>
+    <div class="field">
+      <label for="customIn">Your own categories <span class="muted">(one per line, up to 100)</span></label>
+      <textarea id="customIn" maxlength="6000" placeholder="Things our dog has eaten&#10;Places we've lived"></textarea>
     </div>
     <div class="end"><button class="btn solid" id="startGame" value="ok">Start game</button></div>
   </form>
@@ -155,17 +185,17 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;font-size:13px;opacity
 <dialog id="howDlg">
   <div class="dlg rules">
     <h2>How to play</h2>
-    <p>Each player owns a full alphabet of 26 lit letters. Take turns with the unit; the first player to switch off every letter wins.</p>
+    <p>One device, passed around. Everyone starts with all 26 letters lit; the first to switch off every letter wins.</p>
     <ol>
-      <li><b>Start.</b> The current player presses Start. The unit spins and picks a category, which another player reads out.</li>
-      <li><b>Go.</b> Press Go and the timer runs (30 seconds by default).</li>
-      <li><b>Shout answers.</b> Each answer must fit the category. For every one, tap the letter it starts with to switch that light off. Each letter can be used once for the whole game, so one answer per letter.</li>
-      <li><b>Names count once.</b> For answers of more than one word, like a person's name, pick just one of its starting letters.</li>
-      <li><b>Challenges.</b> The other players judge. If they reject an answer, tap the letter again (or Undo) to relight it.</li>
-      <li><b>Time up.</b> The buzzer sounds and the unit passes to the next player, who gets a fresh category.</li>
+      <li><b>Start.</b> Player 1 goes first. Press Start and the unit picks a category. Another player reads it out and presses <b>Go</b> to start the 30-second timer.</li>
+      <li><b>Call out answers.</b> For each answer that fits, press the letter it starts with to switch it off. Press it again to relight a mistake.</li>
+      <li><b>Two-word answers</b>, like names, count for only one letter: “Abraham Lincoln” is A or L, not both.</li>
+      <li><b>Time up.</b> The buzzer sounds; press Next player and pass the unit. Letters you switched off stay off for the rest of the game.</li>
+      <li><b>Steal turn</b> (the unit turns red): pick an opponent, then for 15 seconds press their <i>dark</i> letters to turn them back on, one per answer.</li>
+      <li><b>Free turn</b> (the unit turns green): switch off any one of your letters, and your turn ends.</li>
       <li><b>Win.</b> Switch off your last letter and the game ends at once.</li>
     </ol>
-    <p>Optional rules in New game: a lightning finish halves the timer near the end, and Q, X and Z can be eased so the answer only has to contain the letter.</p>
+    <p>House rules in New game: other timer lengths, a lightning finish that halves the timer near the end, and easier Q, X and Z.</p>
     <div class="end"><button class="btn solid" id="howClose">Got it</button></div>
   </div>
 </dialog>
@@ -182,31 +212,19 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;font-size:13px;opacity
   </div>
 </dialog>
 
+<script src="packs.js"></script>
 <script>
 {
 const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const CATS=[
-['Animals','Any creature, wild or tame.'],['Things in a kitchen','Tools, appliances, foods on the shelf.'],['Countries','Any nation on Earth.'],['Fruits and vegetables',''],
-['Boys’ names',''],['Girls’ names',''],['Things that are cold',''],['Sports and games',''],
-['Jobs and occupations',''],['Things you wear','Clothes, shoes, accessories.'],['Cities',''],['Things at the beach',''],
-['Musical instruments',''],['Movie titles',''],['Song titles',''],['Famous people','Real people, living or not.'],
-['Cartoon characters',''],['Things with wheels',''],['Things that fly',''],['Things in a classroom',''],
-['Breakfast foods',''],['Desserts and sweets',''],['Drinks',''],['Body parts',''],
-['Colors and shades',''],['Things in a garden',''],['Things that are round',''],['Things in a toolbox',''],
-['Words that describe people',''],['Verbs you do outside','Action words: hike, jump…'],['Things in a bathroom',''],['TV shows',''],
-['Fictional characters','From books, films or games.'],['Rivers, lakes and seas',''],['Things with buttons',''],['Insects and bugs',''],
-['Birds',''],['Sea creatures',''],['Things you find in space',''],['Pizza toppings',''],
-['Things at a party',''],['Things made of wood',''],['School subjects',''],['Weather words',''],
-['Things that smell',''],['Things in a bedroom',''],['Brand names',''],['Things that are sticky',''],
-['Hobbies',''],['Things you can open',''],['Vehicles',''],['Things in a hospital',''],
-['Things that are loud',''],['Dog breeds',''],['Ways to say hello','Any language.'],['Things at the zoo','']
-];
+const PACKS=window.AZ_PACKS||[];
+const STEAL_ODDS=.2,FREE_ODDS=.1,STEAL_SECONDS=15;
 const $=id=>document.getElementById(id);
-const ring=$('ring');
-let S={n:2,names:[],time:30,lightning:true,easy:false};
-let G=null, timer=null, sound=true, ac=null;
-
-try{const s=JSON.parse(localStorage.getItem('az-settings')||'null');if(s)S={...S,...s}}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ring=$('ring'),unit=document.querySelector('.unit');
+const DEFAULTS={n:2,names:[],time:30,steal:true,free:true,lightning:false,easy:false,packs:['classic'],custom:[]};
+let S={...DEFAULTS};
+let G=null,timer=null,sound=true,ac=null;
+try{const s=JSON.parse(localStorage.getItem('az-local-v2')||'null');if(s)S={...S,...s}}catch(e){}
 
 /* sound */
 function tone(f,d=.08,type='square',v=.06,when=0){
@@ -222,53 +240,93 @@ const sfx={
   buzz:()=>{tone(140,.7,'sawtooth',.09);tone(147,.7,'sawtooth',.07)},
   spin:i=>tone(500+i*40,.03,'square',.03),
   go:()=>{tone(660,.08);tone(990,.12,'square',.06,.09)},
+  steal:()=>[0,1,2,3].forEach(i=>{tone(880,.12,'sawtooth',.06,i*.25);tone(660,.12,'sawtooth',.06,i*.25+.12)}),
+  free:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.1,'triangle',.08,i*.08)),
   win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.16,'square',.06,i*.13))
 };
 
-/* build keys */
+/* keys */
 ring.insertAdjacentHTML('afterbegin',L.map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/26;
   return `<button class="k" data-l="${c}" style="--x:${Math.cos(a).toFixed(4)};--y:${Math.sin(a).toFixed(4)}" aria-label="${c}">${c}</button>`}).join(''));
 const keys=[...ring.querySelectorAll('.k')];
 $('leds').innerHTML='<i></i>'.repeat(6);
 
+/* categories: every chosen pack plus custom ones, no duplicates */
+function buildCats(){
+  const out=[],seen=new Set();
+  const add=(n,h,pack)=>{const k=n.toLowerCase();if(!seen.has(k)){seen.add(k);out.push([n,h,pack])}};
+  for(const p of PACKS)if(S.packs.includes(p.id))for(const [n,h] of p.cats)add(n,h,p.name);
+  for(const n of S.custom)add(n,'','Custom');
+  if(!out.length&&PACKS[0])for(const [n,h] of PACKS[0].cats)add(n,h,PACKS[0].name);
+  return out;
+}
+
 /* setup dialog */
 function renderSetup(){
   $('countSeg').innerHTML=[2,3,4,5,6].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===S.n}">${n}</button>`).join('');
-  $('timeSeg').innerHTML=[15,30,45,60].map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.time}">${t}s</button>`).join('');
+  $('timeSeg').innerHTML=[15,30,45,60,90].map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.time}">${t}s</button>`).join('');
   const old=[...$('nameBox').querySelectorAll('input')].map(i=>i.value);
   $('nameBox').innerHTML=Array.from({length:S.n},(_,i)=>`<input id="nm${i}" maxlength="16" placeholder="Player ${i+1}" aria-label="Player ${i+1} name">`).join('');
   [...$('nameBox').querySelectorAll('input')].forEach((el,i)=>el.value=old[i]??S.names[i]??'');
-  $('lightning').checked=S.lightning;$('hardOff').checked=S.easy;
+  for(const k of ['steal','free','lightning','easy'])$(k).checked=S[k];
+  renderPacks();
+  if(document.activeElement!==$('customIn'))$('customIn').value=S.custom.join('\n');
+}
+function renderPacks(){
+  const sel=new Set(S.packs);
+  $('packs').innerHTML=PACKS.map(p=>`<button type="button" class="pack" data-pack="${esc(p.id)}" aria-pressed="${sel.has(p.id)}"><b>${esc(p.name)}<span>${p.cats.length}</span></b><small>${esc(p.blurb)}</small></button>`).join('');
+  const n=PACKS.filter(p=>sel.has(p.id)).reduce((t,p)=>t+p.cats.length,0);
+  $('packNote').textContent=n?`(about ${n} categories)`:'(none chosen: Classic will be used)';
 }
 $('countSeg').onclick=e=>{const n=+e.target.dataset.n;if(n){S.n=n;renderSetup()}};
 $('timeSeg').onclick=e=>{const t=+e.target.dataset.t;if(t){S.time=t;renderSetup()}};
+$('packs').onclick=e=>{const b=e.target.closest('[data-pack]');if(!b)return;
+  const sel=new Set(S.packs);sel.has(b.dataset.pack)?sel.delete(b.dataset.pack):sel.add(b.dataset.pack);S.packs=[...sel];renderPacks()};
 $('setupForm').onsubmit=e=>{
   e.preventDefault();
   S.names=[...$('nameBox').querySelectorAll('input')].map(i=>i.value.trim());
-  S.lightning=$('lightning').checked;S.easy=$('hardOff').checked;
-  try{localStorage.setItem('az-settings',JSON.stringify(S))}catch(e){}
+  for(const k of ['steal','free','lightning','easy'])S[k]=$(k).checked;
+  const seen=new Set();
+  S.custom=$('customIn').value.split('\n').map(x=>x.replace(/\s+/g,' ').trim().slice(0,50)).filter(x=>x&&!seen.has(x.toLowerCase())&&seen.add(x.toLowerCase())).slice(0,100);
+  try{localStorage.setItem('az-local-v2',JSON.stringify(S))}catch(e){}
   $('setupDlg').close();newGame();
 };
 $('setupBtn').onclick=()=>{stopTimer();renderSetup();$('setupDlg').showModal()};
 
-/* game */
+/* game
+   states: ready, pick (steal: choose victim), free (choose a letter),
+   spinning, category, running, timeup, won */
 function newGame(){
   stopTimer();
+  const cats=buildCats();
   G={players:Array.from({length:S.n},(_,i)=>({name:S.names[i]||`Player ${i+1}`,on:new Set(L)})),
-     cur:0,round:1,state:'ready',cat:null,left:0,hist:[],deck:shuffle(CATS.map((_,i)=>i))};
+     cur:0,round:1,state:'ready',kind:'normal',victim:null,cat:null,left:0,hist:[],
+     cats,deck:shuffle(cats.map((_,i)=>i))};
   render();
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function drawCat(){if(!G.deck.length)G.deck=shuffle(CATS.map((_,i)=>i));return G.deck.pop()}
+function drawCat(){if(!G.deck.length)G.deck=shuffle(G.cats.map((_,i)=>i));return G.deck.pop()}
 const P=()=>G.players[G.cur];
-function turnTime(){return S.lightning&&G.players.some(p=>p.on.size<=5)?Math.max(10,Math.round(S.time/2)):S.time}
+const V=()=>G.victim===null?null:G.players[G.victim];
+const victims=()=>G.players.map((p,i)=>({p,i})).filter(({p,i})=>i!==G.cur&&p.on.size<26);
+function turnTime(){
+  if(G.kind==='steal')return STEAL_SECONDS;
+  return S.lightning&&G.players.some(p=>p.on.size<=5)?Math.max(10,Math.round(S.time/2)):S.time;
+}
+// the player whose letters the keys act on this turn
+const target=()=>G.kind==='steal'?V():P();
 
+function beginTurn(){
+  G.state='ready';G.cat=null;G.hist=[];G.victim=null;G.kind='normal';
+  if(S.steal&&G.round>1&&victims().length&&Math.random()<STEAL_ODDS){G.kind='steal';G.state='pick';sfx.steal()}
+  else if(S.free&&Math.random()<FREE_ODDS){G.kind='free';G.state='free';sfx.free()}
+  render();
+}
 function spin(){
   G.state='spinning';render();
   let i=0;const n=14;
   const step=()=>{
-    const c=Math.random()*CATS.length|0;
-    $('lcdBig').textContent=String(c+1).padStart(2,'0');sfx.spin(i);
+    $('lcdBig').textContent=String((Math.random()*G.cats.length|0)+1).padStart(2,'0');sfx.spin(i);
     if(++i<n)setTimeout(step,40+i*12);
     else{G.cat=drawCat();G.state='category';G.left=turnTime();render()}
   };step();
@@ -284,59 +342,101 @@ function go(){
 }
 function stopTimer(){clearInterval(timer);timer=null}
 function timeUp(){stopTimer();sfx.buzz();G.state='timeup';render()}
-function next(){G.cur=(G.cur+1)%G.players.length;if(G.cur===0)G.round++;G.state='ready';G.cat=null;G.hist=[];render()}
+function next(){G.cur=(G.cur+1)%G.players.length;if(G.cur===0)G.round++;beginTurn()}
+function win(p){stopTimer();G.state='won';render();sfx.win();
+  $('winName').textContent=p.name;$('winSub').textContent=`wins in round ${G.round}.`;setTimeout(()=>$('winDlg').showModal(),500)}
 
 function press(c){
-  if(!G||G.state!=='running')return;
-  const p=P(),k=keys[L.indexOf(c)];
+  if(!G)return;
+  const k=keys[L.indexOf(c)];
+  if(G.state==='free'){
+    const p=P();if(!p.on.has(c))return;
+    p.on.delete(c);G.hist=[c];sfx.tap();
+    if(!p.on.size)return win(p);
+    G.state='timeup';return render();
+  }
+  if(G.state!=='running')return;
+  const t=target();
   k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),90);
-  if(p.on.has(c)){p.on.delete(c);G.hist.push(c);sfx.tap()}
-  else if(G.hist.includes(c)){p.on.add(c);G.hist=G.hist.filter(x=>x!==c);sfx.untap()}
+  if(G.kind==='steal'){
+    // relight the victim's dark letters; press again to undo
+    if(!t.on.has(c)){t.on.add(c);G.hist.push(c);sfx.tap()}
+    else if(G.hist.includes(c)){t.on.delete(c);G.hist=G.hist.filter(x=>x!==c);sfx.untap()}
+    return render();
+  }
+  if(t.on.has(c)){t.on.delete(c);G.hist.push(c);sfx.tap()}
+  else if(G.hist.includes(c)){t.on.add(c);G.hist=G.hist.filter(x=>x!==c);sfx.untap()}
   else return;
-  if(!p.on.size){stopTimer();G.state='won';render();sfx.win();
-    $('winName').textContent=p.name;$('winSub').textContent=`wins in round ${G.round}.`;setTimeout(()=>$('winDlg').showModal(),500);return}
+  if(!t.on.size)return win(t);
   render();
 }
-function undo(){if(G&&G.state==='running'&&G.hist.length){const c=G.hist.pop();P().on.add(c);sfx.untap();render()}}
+function undo(){
+  if(!G||G.state!=='running'||!G.hist.length)return;
+  const c=G.hist.pop(),t=target();
+  if(G.kind==='steal')t.on.delete(c);else t.on.add(c);
+  sfx.untap();render();
+}
 
 /* render */
 function renderLcd(){
   const st=G.state,p=P();
-  $('lcdWho').textContent=p.name.toUpperCase();
+  $('lcdWho').textContent=(G.kind==='steal'?'STEAL · ':G.kind==='free'?'FREE · ':'')+p.name.toUpperCase();
   const big=$('lcdBig'),sub=$('lcdSub'),btn=$('goBtn');
   $('lcd').classList.toggle('warn',st==='running'&&G.left<=5);
-  btn.disabled=st==='spinning';
+  btn.disabled=['spinning','pick','free'].includes(st);
   if(st==='ready'){big.textContent=String(p.on.size).padStart(2,'0');sub.textContent='LETTERS LEFT';btn.textContent='Start'}
+  else if(st==='pick'){big.textContent='STEAL';sub.textContent='PICK A PLAYER';btn.textContent='Pick a player'}
+  else if(st==='free'){big.textContent='FREE';sub.textContent='PICK A LETTER';btn.textContent='Tap a letter'}
   else if(st==='spinning'){sub.textContent='CATEGORY';btn.textContent='…'}
   else if(st==='category'){big.textContent=String(G.cat+1).padStart(2,'0');sub.textContent=`${G.left} SECONDS`;btn.textContent='Go'}
-  else if(st==='running'){big.textContent=':'+String(G.left).padStart(2,'0');sub.textContent=`${p.on.size} LEFT`;btn.textContent='Stop'}
-  else if(st==='timeup'){big.textContent='0:00';sub.textContent=`${G.hist.length} SCORED`;btn.textContent='Next player'}
+  else if(st==='running'){big.textContent=':'+String(G.left).padStart(2,'0');sub.textContent=G.kind==='steal'?`${G.hist.length} RELIT`:`${p.on.size} LEFT`;btn.textContent='Stop'}
+  else if(st==='timeup'){big.textContent=G.kind==='free'?'FREE':'0:00';sub.textContent=G.kind==='free'?`${G.hist[0]} OFF`:G.kind==='steal'?`${G.hist.length} RELIT`:`${G.hist.length} SCORED`;btn.textContent='Next player'}
   else if(st==='won'){big.textContent='WIN';sub.textContent='A TO Z!';btn.textContent='Rematch'}
 }
+let turnTimeCached=30;
 function renderLeds(){
   const leds=[...$('leds').children],run=G.state==='running',f=run?G.left/turnTimeCached:0;
   leds.forEach((d,i)=>d.classList.toggle('lit',run&&i<Math.ceil(f*6)));
 }
-let turnTimeCached=30;
 function render(){
   if(G.state==='category')turnTimeCached=G.left;
-  const p=P(),run=G.state==='running';
-  keys.forEach(k=>{const c=k.dataset.l;k.classList.toggle('on',p.on.has(c));k.disabled=!run;
-    k.setAttribute('aria-pressed',String(!p.on.has(c)));});
-  $('roundInfo').textContent=`Round ${G.round}`;
+  const st=G.state,p=P(),v=V(),run=st==='running';
+  const shown=G.kind==='steal'&&v?v:p;
+  unit.classList.toggle('steal',G.kind==='steal'&&st!=='won');
+  unit.classList.toggle('free',G.kind==='free'&&st!=='won');
+  ring.classList.toggle('tap',run||st==='free');
+  keys.forEach(k=>{const c=k.dataset.l,on=shown.on.has(c);k.classList.toggle('on',on);
+    k.disabled=!(st==='free'?on:run&&(G.kind==='steal'?(!on||G.hist.includes(c)):(on||G.hist.includes(c))));
+    k.setAttribute('aria-pressed',String(!on))});
+  $('roundInfo').textContent=G.kind==='steal'&&v?`Round ${G.round} · stealing from ${v.name}`:`Round ${G.round}`;
   renderLcd();renderLeds();
-  const has=G.cat!==null&&G.state!=='ready'&&G.state!=='spinning';
-  $('catNo').textContent=has?`Category ${G.cat+1}`:`${p.name}’s turn`;
-  $('catName').textContent=has?CATS[G.cat][0]:(G.state==='spinning'?'Spinning…':'Press Start to spin');
-  const easy=S.easy?' Q, X and Z answers only need to contain the letter.':'';
-  $('catHint').textContent=has?((CATS[G.cat][1]?CATS[G.cat][1]+' ':'')+(G.state==='timeup'?`Time’s up — ${G.hist.length} letter${G.hist.length===1?'':'s'} cleared. Pass the unit on.`:'One answer per letter. Tap its first letter.'+easy))
-    :`Hand the unit to ${p.name}. Another player reads the category aloud.`;
-  $('rerollBtn').disabled=G.state!=='category';
+  const cat=G.cat!==null&&!['ready','spinning','pick','free'].includes(st)?G.cats[G.cat]:null;
+  const pk=$('picks');pk.hidden=st!=='pick';
+  if(st==='pick'){
+    $('catNo').textContent=`Round ${G.round} · Steal turn`;
+    $('catName').textContent=`${p.name}, who do you rob?`;
+    $('catHint').textContent='Pick an opponent. For 15 seconds, each answer turns one of their dark letters back on.';
+    pk.innerHTML=victims().sort((a,b)=>a.p.on.size-b.p.on.size).map(({p,i})=>`<button type="button" data-v="${i}">${esc(p.name)}<span>${p.on.size} left</span></button>`).join('');
+  }else if(G.kind==='free'&&(st==='free'||st==='timeup')){
+    $('catNo').textContent=`Round ${G.round} · Free turn`;
+    $('catName').textContent=st==='free'?`${p.name}: free letter!`:`${p.name} switched off ${G.hist[0]}`;
+    $('catHint').textContent=st==='free'?'Press any lit letter to switch it off. Then your turn ends.':'Press Next player and pass the unit.';
+  }else if(cat){
+    $('catNo').textContent=`Category ${G.cat+1} · ${cat[2]}${G.kind==='steal'&&v?` · stealing from ${v.name}`:''}`;
+    $('catName').textContent=cat[0];
+    const easy=S.easy?' Q, X and Z answers only need to contain the letter.':'';
+    $('catHint').textContent=(cat[1]?cat[1]+' ':'')+(st==='timeup'?`Time’s up — ${G.hist.length} letter${G.hist.length===1?'':'s'} ${G.kind==='steal'?'relit':'cleared'}. Pass the unit on.`:
+      st==='category'?'Read it aloud, then press Go to start the timer.':
+      G.kind==='steal'?`Each answer: press one of ${v.name}’s dark letters to turn it back on.`:'One letter per answer. Press its first letter.'+easy);
+  }else{
+    $('catNo').textContent=`${p.name}’s turn`;
+    $('catName').textContent=st==='spinning'?'Spinning…':'Press Start to spin';
+    $('catHint').textContent=`Hand the unit to ${p.name}. Another player reads the category aloud.`;
+  }
   $('endBtn').disabled=!run;
   $('undoBtn').disabled=!(run&&G.hist.length);
-  $('players').innerHTML=G.players.map((q,i)=>`<div class="p${i===G.cur?' now':''}"><span class="dot"></span><b></b><span class="n">${q.on.size}</span>
+  $('players').innerHTML=G.players.map((q,i)=>`<div class="p${i===G.cur?' now':''}"><span class="dot"></span><b>${esc(q.name)}</b><span class="n">${q.on.size}</span>
     <div class="bar"><span style="width:${(26-q.on.size)/26*100}%"></span></div><div class="left">${L.filter(c=>q.on.has(c)).join(' ')||'—'}</div></div>`).join('');
-  [...$('players').querySelectorAll('b')].forEach((b,i)=>b.textContent=G.players[i].name);
 }
 
 /* controls */
@@ -350,8 +450,8 @@ function main(){
 }
 function rematch(){$('winDlg').open&&$('winDlg').close();newGame()}
 $('goBtn').onclick=main;
-ring.addEventListener('click',e=>{const k=e.target.closest('.k');if(k)press(k.dataset.l)});
-$('rerollBtn').onclick=()=>{if(G.state==='category')spin()};
+ring.addEventListener('click',e=>{const k=e.target.closest('.k');if(k&&!k.disabled)press(k.dataset.l)});
+$('picks').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&G.state==='pick'){G.victim=+b.dataset.v;spin()}};
 $('endBtn').onclick=()=>{if(G.state==='running')timeUp()};
 $('undoBtn').onclick=undo;
 $('soundBtn').onclick=e=>{sound=!sound;e.target.textContent=sound?'Sound on':'Sound off';e.target.setAttribute('aria-pressed',sound)};
@@ -361,10 +461,10 @@ $('winSame').onclick=rematch;
 $('winNew').onclick=()=>{$('winDlg').close();renderSetup();$('setupDlg').showModal()};
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.target.matches('input,select'))return;
-  if(e.code==='Space'||e.key==='Enter'){if(e.target.matches('button'))return;e.preventDefault();main()}
+  if(e.target.matches('input,select,textarea'))return;
+  if(e.code==='Space'||e.key==='Enter'){if(e.target.matches('button'))return;e.preventDefault();if(!$('goBtn').disabled)main()}
   else if(e.key==='Backspace'){e.preventDefault();undo()}
-  else if(/^[a-z]$/i.test(e.key))press(e.key.toUpperCase());
+  else if(/^[a-z]$/i.test(e.key)){const k=keys[L.indexOf(e.key.toUpperCase())];if(!k.disabled)press(e.key.toUpperCase())}
 });
 
 newGame();

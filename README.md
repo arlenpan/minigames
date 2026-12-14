@@ -4,7 +4,7 @@ Quick party games for friends, played in real time over WebSockets.
 
 | Game | Path | Players |
 | --- | --- | --- |
-| **A to Z**: name a thing for every letter of the alphabet before anyone else | `/a-to-z/` | 1–8 online, or pass-and-play at `/a-to-z/local.html` |
+| **A to Z**: name a thing for every letter of the alphabet before anyone else | `/a-to-z/` | 2–6 online, or pass-and-play on one device at `/a-to-z/local.html` |
 
 ## Run it
 
@@ -46,6 +46,9 @@ Follows the official rules of the Fundex *A to Z Electronic* handheld, adapted f
 7. **Free turn** (green unit): switch off any one of your letters; your turn ends.
 8. First to switch off all 26 letters wins.
 
+Pass-and-play follows the same rules, packs and house rules on a single device; as on
+the handheld, another player reads the category aloud and presses **Go** to start the timer.
+
 Online additions: other players can **Challenge** an answer (its letter relights), and an
 offline player's turn is skipped after 15 seconds.
 
@@ -70,7 +73,8 @@ line, up to 100). Categories shared by two packs are only used once.
 | Everyday life | 30 | Home, work, junk drawers |
 | Sports & games | 30 | Teams, kit, things you play |
 
-Packs live in `games/a-to-z/packs.js`; adding one is a new entry in that array.
+Packs live in `public/a-to-z/packs.js`, one file shared by the server and the
+pass-and-play page; adding a pack is a new entry in that array.
 
 House rules (off by default): other timer lengths, *lightning finish* (timer halves
 once anyone has 5 or fewer letters), *easy Q/X/Z* (an answer containing one of those
@@ -91,5 +95,5 @@ hosts (Vercel, Netlify functions) don't.
 
 ```bash
 npm i --no-save playwright && npx playwright install chromium   # once
-npm test   # browsers play full games, including a forced Steal turn, against a live server
+npm test   # browsers play full games online (incl. forced Steal and Free turns) and pass-and-play
 ```
