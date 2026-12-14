@@ -20,7 +20,7 @@ header p{font-size:clamp(18px,2.2vw,22px);max-width:36em;margin:14px 0 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:28px;padding-bottom:56px;align-items:start}
 .game{display:grid;grid-template-rows:auto 1fr;background:var(--panel);border:4px solid var(--ink);border-radius:28px;overflow:hidden;box-shadow:8px 8px 0 var(--ink);text-decoration:none;transition:translate .12s,box-shadow .12s}
 a.game:hover{translate:-3px -3px;box-shadow:11px 11px 0 var(--ink)}
-.art{aspect-ratio:16/10;display:grid;place-items:center;position:relative;overflow:hidden}
+.art{text-decoration:none;aspect-ratio:16/10;display:grid;place-items:center;position:relative;overflow:hidden}
 .ring{position:relative;width:62%;aspect-ratio:1}
 .ring span{position:absolute;left:calc(50% + var(--x)*44%);top:calc(50% + var(--y)*44%);translate:-50% -50%;width:10.5%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 clamp(9px,1.3vw,13px) Bungee,sans-serif;background:radial-gradient(circle at 50% 40%,#fff5b0,#ffd23f 55%,#f2a400);color:#7a1d00;box-shadow:0 3px 0 #a85f00}
 .ring span.off{background:#c9c3e6;color:#4b4672;box-shadow:0 3px 0 #6c66a0}
@@ -33,6 +33,12 @@ a.game:hover{translate:-3px -3px;box-shadow:11px 11px 0 var(--ink)}
 .tags span:first-child{background:var(--accent);border-color:var(--accent);color:#fff}
 .play{justify-self:start;margin-top:6px;font:400 18px Bungee,sans-serif;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 22px}
 .alt{font-size:15px;font-weight:800}
+.sight{position:relative;text-decoration:none;display:flex;gap:4%;width:70%;justify-content:center}
+.sight span{text-decoration:none;width:22%;aspect-ratio:5/7;border-radius:8px;background:#fdf8ea;color:#2a2418;display:grid;place-items:center;font:400 clamp(16px,3vw,30px) Bungee,sans-serif;box-shadow:0 4px 0 #0005}
+.sight span.hit{opacity:.45}
+.sight i{position:absolute;left:63%;top:50%;translate:-50% -50%;width:38%;aspect-ratio:1;border-radius:50%;border:4px solid #d8331f;box-shadow:inset 0 0 0 10px #0000,inset 0 0 0 13px #d8331f99}
+.sight i::before,.sight i::after{content:'';position:absolute;background:#d8331f;left:50%;top:-14%;width:4px;height:128%;translate:-50% 0}
+.sight i::after{rotate:90deg}
 .soon{border-style:dashed;box-shadow:none;place-content:center;text-align:center;padding:40px 24px;min-height:220px;opacity:.75}
 .soon h2{font:400 24px Bungee,sans-serif;margin:0 0 6px}
 footer{padding:0 0 32px;font-size:14px;opacity:.7}
@@ -55,7 +61,8 @@ const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // little picture of each game; falls back to a plain colour field
 const art={
   'a-to-z':()=>`<div class="ring">${[...L].map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/26;
-    return `<span class="${'ACFKQTX'.includes(c)?'off':''}" style="--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}">${c}</span>`}).join('')}<i>:30</i></div>`
+    return `<span class="${'ACFKQTX'.includes(c)?'off':''}" style="--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}">${c}</span>`}).join('')}<i>:30</i></div>`,
+  'deadeye':()=>`<div class="sight"><span>4</span><span>7</span><span class="hit">7</span><span>9</span><i></i></div>`
 };
 fetch('games.json').then(r=>r.json()).then(games=>{
   document.getElementById('list').innerHTML=games.map(g=>`

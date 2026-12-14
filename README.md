@@ -5,6 +5,7 @@ Quick party games for friends, played in real time over WebSockets.
 | Game | Path | Players |
 | --- | --- | --- |
 | **A to Z**: name a thing for every letter of the alphabet before anyone else | `/a-to-z/` | 2–6 online, or pass-and-play on one device at `/a-to-z/local.html` |
+| **Deadeye**: hold'em with no suits where you can call out a hand to make it lose | `/deadeye/` | 2–6 online |
 
 ## Run it
 
@@ -79,6 +80,28 @@ pass-and-play page; adding a pack is a new entry in that array.
 House rules (off by default): other timer lengths, *lightning finish* (timer halves
 once anyone has 5 or fewer letters), *easy Q/X/Z* (an answer containing one of those
 can claim it). The category list is this project's own, not the official cards.
+
+## Deadeye rules
+
+A poker variant built around one twist: before the showdown, every player may call out a hand,
+and any hand that was called out loses.
+
+1. 40 cards, four each of 1–10. No suits, so no flushes. Everyone starts with 60 chips
+   (30 or 100 in the lobby).
+2. Each hand everyone antes 1, gets 2 private cards, and 2 shared cards are turned up.
+   Betting round, then 2 more shared cards, then a second betting round.
+3. Check, bet, call, raise or fold. Nobody can put more into a hand than the smallest stack at
+   the table, so there are never side pots.
+4. **Call-outs:** starting left of the dealer, each player still in names one hand by kind and
+   top number ("Straight to 8", "Pair of 7s", "Full house, 6s full") or holds fire.
+5. **Showdown:** your hand is the best 5 of your 2 cards plus the 4 shared ones. Hands that
+   exactly match a call-out lose; the best hand left takes the pot. If every hand was
+   called out, the pot is split. Ties go to the higher cards, then the higher private card.
+6. Reach the bank target (75 by default) to cash out safely; the order players bank sets the
+   places. Running out of chips knocks you out. The last player left at the table loses.
+
+Hands, best first: four of a kind, full house, straight, three of a kind, two pair, pair, high
+card. The hand logic is in `public/deadeye/hands.js`, shared by the server and the page.
 
 ## Deploy
 

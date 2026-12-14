@@ -9,5 +9,15 @@
     "href": "a-to-z/",
     "extra": { "label": "Pass-and-play on one device", "href": "a-to-z/local.html" },
     "color": "#2346d8"
+  },
+  {
+    "id": "deadeye",
+    "name": "Deadeye",
+    "tagline": "Hold'em with no suits and one shot: call out a hand and it loses.",
+    "players": "2–6 players",
+    "mode": "Online",
+    "minutes": "20–40 min",
+    "href": "deadeye/",
+    "color": "#0f6b5a"
   }
 ]
