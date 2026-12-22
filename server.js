@@ -12,7 +12,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const GAMES = new Map([require('./games/a-to-z/game'), require('./games/deadeye/game'), require('./games/hold-out/game')].map(g => [g.id, g]));
+const GAMES = new Map([require('./games/a-to-z/game'), require('./games/deadeye/game'), require('./games/hold-out/game'), require('./games/night-shift/game')].map(g => [g.id, g]));
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
 

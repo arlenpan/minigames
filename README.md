@@ -7,6 +7,7 @@ Quick party games for friends, played in real time over WebSockets.
 | **A to Z**: name a thing for every letter of the alphabet before anyone else | `/a-to-z/` | 2–6 online, or pass-and-play on one device at `/a-to-z/local.html` |
 | **Deadeye**: hold'em with no suits where you can call out a hand to make it lose | `/deadeye/` | 2–6 online |
 | **Hold Out**: a blind auction paid in time; hold the button longest to win the round | `/hold-out/` | 2–8 online |
+| **Night Shift**: a flip-and-write city builder; everyone uses the same cards | `/night-shift/` | 1–8 online |
 
 ## Run it
 
@@ -121,6 +122,29 @@ House rule: *blind* hides your own clock and bank too, until the end.
 
 The server timestamps every press and release, so a slow connection shifts your bid by
 its lag. A player who disconnects while holding is treated as letting go.
+
+## Night Shift rules
+
+1. Your skyline is three towers of 6, 8 and 10 windows. The deck is 75 cards: each number
+   1–15 once with each of five powers.
+2. Each round three cards are turned up. Everyone picks one at the same time (several players
+   may take the same card) and writes its number in an empty window. Numbers must rise from the
+   bottom of each tower to the top; gaps are fine.
+3. Then the card's power may be used: **Neon** (a sign; always applies), **Crane** (an extra
+   floor on top of a tower, 2 per tower), **Blackout** (an empty window counts as filled but
+   scores nothing), **Echo** (the same number again in another tower), **Swap** (two numbers in
+   different towers, if both still rise).
+4. If no card fits anywhere you stall: −2, −5, −9 for 1, 2, 3 stalls.
+5. Three city goals per game, drawn from nine. Everyone who meets one in the earliest round
+   scores the big number; later players score the small one.
+6. The game ends after the round in which someone fills every window or stalls for the third
+   time, or when the deck runs out. Finished towers pay 3 per number, unfinished ones 1; plus
+   neon (1, 3, 6, 10, 15, 21, 28, 36), goals and stalls.
+
+Moves stay hidden until everyone has locked in; you can change yours until then. With no
+round clock, an offline player's move is made automatically after 20 seconds, and the host
+can stop waiting at any time. The rules live in `public/night-shift/rules.js`, shared by the
+server and the page.
 
 ## Deploy
 
