@@ -7,7 +7,7 @@ Quick party games for friends, played in real time over WebSockets.
 | **A to Z**: name a thing for every letter of the alphabet before anyone else | `/a-to-z/` | 2–6 online, or pass-and-play on one device at `/a-to-z/local.html` |
 | **Deadeye**: hold'em with no suits where you can call out a hand to make it lose | `/deadeye/` | 2–6 online |
 | **Hold Out**: a blind auction paid in time; hold the button longest to win the round | `/hold-out/` | 2–8 online |
-| **Night Shift**: a flip-and-write city builder; everyone uses the same cards | `/night-shift/` | 1–8 online |
+| **Night Shift**: a flip-and-write city builder; everyone uses the same cards | `/night-shift/` | 1–30 online |
 
 ## Run it
 
@@ -141,8 +141,10 @@ its lag. A player who disconnects while holding is treated as letting go.
    time, or when the deck runs out. Finished towers pay 3 per number, unfinished ones 1; plus
    neon (1, 3, 6, 10, 15, 21, 28, 36), goals and stalls.
 
-Moves stay hidden until everyone has locked in; you can change yours until then. With no
-round clock, an offline player's move is made automatically after 20 seconds, and the host
+Moves stay hidden until everyone has locked in; you can change yours until then. Rooms take
+up to 30 players; above 8, rounds get a 60-second clock unless the host picks another. Mid-round
+the server sends only who is ready, and the skylines go out at the start and end of each
+round. With no round clock, an offline player's move is made automatically after 20 seconds, and the host
 can stop waiting at any time. The rules live in `public/night-shift/rules.js`, shared by the
 server and the page.
 

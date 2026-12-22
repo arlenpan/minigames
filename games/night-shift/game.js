@@ -8,7 +8,8 @@ const crypto = require('crypto');
 const R = require('../../public/night-shift/rules.js');
 const VERSION = (process.env.RENDER_GIT_COMMIT || String(Date.now())).slice(0, 12);
 
-const MAX_PLAYERS = 8;
+const MAX_PLAYERS = 30;
+const BIG_ROOM = 8;           // above this, rooms get a round clock unless the host picks otherwise
 const OFFLINE_MS = +process.env.NIGHTSHIFT_OFFLINE_MS || 20000; // an absent player's move is made for them
 const TIMERS = [0, 60, 120];  // seconds per round; 0 = no clock
 const ROOM_TTL_MS = 30 * 60 * 1000;
@@ -52,11 +53,10 @@ function log(room, t) { room.log.push(t); if (room.log.length > 80) room.log.shi
 function snapshot(room, you) {
   return {
     t: 'state', now: Date.now(), you, v: VERSION,
-    code: room.code, host: room.hostId, settings: room.settings, options: { timer: TIMERS },
+    code: room.code, host: room.hostId, settings: room.settings, options: { timer: TIMERS, max: MAX_PLAYERS, big: BIG_ROOM }, timerSet: !!room.timerSet,
     state: room.state, round: room.round, endsAt: room.endsAt, cardsLeft: room.deck.length,
     cards: room.cards,
     goals: room.goals.map(g => ({ id: g.id, claims: g.claims })),
-    last: room.last,
     standings: room.standings, why: room.why || null,
     players: room.players.map(p => ({
       id: p.id, name: p.name, online: p.sockets.size > 0, playing: p.playing,
@@ -111,9 +111,22 @@ function autoTurn(sheet, cards) {
   }
   return { stall: true, auto: true };
 }
-function maybeResolve(room) {
+function maybeResolve(room, actor) {
   if (room.state === 'round' && playing(room).every(p => p.turn)) return resolve(room);
-  broadcast(room);
+  progress(room, actor);
+}
+// Mid-round, only who is ready changes, so everyone hears just that one
+// player's change (the mover also gets their own move back) instead of every
+// skyline: with 30 players a full update is about 30 sheets. Automatic moves
+// for offline players send the whole ready list once.
+function progress(room, who) {
+  room.lastActive = Date.now();
+  const msg = who ? { t: 'progress', id: who.id, done: !!who.turn } : { t: 'progress', ids: playing(room).filter(p => p.turn).map(p => p.id) };
+  for (const p of room.players) for (const ws of p.sockets) send(ws, p === who ? { ...msg, turn: p.turn } : msg);
+}
+// until the host picks a clock, big rooms get one so nobody waits on 29 people
+function autoTimer(room) {
+  if (!room.timerSet) room.settings.timer = room.players.length > BIG_ROOM ? 60 : 0;
 }
 function resolve(room) {
   clearTimers(room);
@@ -168,8 +181,9 @@ function removePlayer(room, id) {
   if (!room.players.length) { clearTimers(room); rooms.delete(room.code); return; }
   if (room.state === 'round') {
     if (!playing(room).length) return endGame(room, 'Everyone left.');
-    return maybeResolve(room);
+    if (playing(room).every(x => x.turn)) return resolve(room);
   }
+  if (room.state === 'lobby') autoTimer(room);
   broadcast(room);
 }
 
@@ -198,6 +212,7 @@ function handle(ws, msg) {
     p.sockets.add(ws);
     ws.player = p; ws.room = room;
     send(ws, { t: 'joined', code: room.code, token: p.token, id: p.id, v: VERSION });
+    if (room.state === 'lobby') autoTimer(room);
     armOffline(room);
     return broadcast(room);
   }
@@ -208,7 +223,7 @@ function handle(ws, msg) {
   switch (t) {
     case 'settings':
       if (!isHost || room.state !== 'lobby') return;
-      if (TIMERS.includes(+(msg.settings || {}).timer)) room.settings.timer = +msg.settings.timer;
+      if (TIMERS.includes(+(msg.settings || {}).timer)) { room.settings.timer = +msg.settings.timer; room.timerSet = true; }
       return broadcast(room);
     case 'start':
       if (!isHost || !['lobby', 'over'].includes(room.state)) return;
@@ -224,13 +239,13 @@ function handle(ws, msg) {
       const r = R.play(p.sheet, room.cards, turn);
       if (r.err) return send(ws, { t: 'nope', msg: r.err });
       p.turn = turn;
-      return maybeResolve(room);
+      return maybeResolve(room, p);
     }
     case 'undo':
       // take back this round's move before everyone is done
       if (room.state !== 'round' || !p.turn) return;
       p.turn = null;
-      return broadcast(room);
+      return progress(room, p);
     case 'hurry':
       // the host can stop waiting: anyone not done gets an automatic move
       if (!isHost || room.state !== 'round') return;

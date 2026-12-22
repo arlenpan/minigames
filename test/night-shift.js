@@ -69,9 +69,16 @@ function client(name) {
   const ws = new WebSocket(`ws://localhost:${PORT}/ws/night-shift`);
   const c = { ws, name, state: null, msgs: [], waiters: [] };
   ws.on('message', d => {
-    const m = JSON.parse(d);
+    let m = JSON.parse(d);
     c.msgs.push(m);
-    if (m.t !== 'state') return;
+    if (m.t === 'progress' && c.state) {
+      for (const p of c.state.players) {
+        if (m.ids) p.done = m.ids.includes(p.id); else if (p.id === m.id) p.done = m.done;
+        if ('turn' in m && p.id === c.state.you) p.turn = m.turn;
+      }
+      m = c.state;
+    }
+    else if (m.t !== 'state') return;
     c.state = m;
     for (const w of [...c.waiters]) if (w.pred(m)) { c.waiters.splice(c.waiters.indexOf(w), 1); w.res(m); }
   });
@@ -139,6 +146,33 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.strictEqual(a.me().sheet.towers[0].cells[1], 6, 'the automatic move takes the lowest window that fits');
     assert.deepStrictEqual(s.standings.map(x => [x.name, x.score.total]), [['Ben', 12], ['Ana', 10]]);
     a.ws.close(); b.ws.close();
+
+    // ---------- a 30-player room ----------
+    const host = client('P0');
+    await host.open;
+    host.send({ t: 'create', name: 'P0' });
+    const big = (await host.until(s => s.code)).code;
+    const crowd = [host];
+    for (let i = 1; i < 30; i++) { const c = client('P' + i); crowd.push(c); await c.open; c.send({ t: 'join', code: big, name: 'P' + i }); }
+    s = await host.until(s => s.players.length === 30, '30 players');
+    assert.strictEqual(s.settings.timer, 60, 'big rooms get a round clock');
+    const extra = client('P30'); await extra.open; extra.send({ t: 'join', code: big, name: 'P30' });
+    await wait(150);
+    assert.ok(extra.msgs.some(m => m.t === 'error' && /full/.test(m.msg)), 'the 31st player is turned away');
+    extra.ws.close();
+    host.send({ t: 'start' });
+    await Promise.all(crowd.map(c => c.until(s => s.state === 'round' && s.round === 1)));
+    const bytes = () => crowd.reduce((n, c) => n + c.bytes, 0);
+    for (const c of crowd) { c.bytes = 0; c.ws.on('message', d => { c.bytes += d.length; }); }
+    crowd.forEach((c, i) => c.send({ t: 'turn', card: 0, at: [i % 3, 0] }));
+    await Promise.all(crowd.map(c => c.until(s => s.round === 2, 'round 2 for everyone')));
+    const perRound = bytes();
+    // one full update each at the end of the round, plus small "who's ready" lists
+    assert.ok(perRound < 30 * 15000, `a 30-player round sent ${perRound} bytes`);
+    assert.ok(crowd[5].msgs.some(m => m.t === 'progress' && m.done), 'ready news goes out mid-round');
+    assert.strictEqual(crowd[7].me().sheet.towers[1].cells[0], 1);
+    console.log(`30 players: one round sent ${(perRound / 1024).toFixed(0)} KB in all`);
+    for (const c of crowd) c.ws.close();
 
     // ---------- browser: a solo game, two rounds ----------
     browser = await chromium.launch();
